@@ -12,5 +12,6 @@ sed -i "/<manifest /r $PATCHES/manifest-permissions.xml" "$MANIFEST"
 sed -i "s|android:label=\"[^\"]*\"|android:label=\"$APP_LABEL\" android:allowBackup=\"false\"|" "$MANIFEST"
 sed -i "/<\/application>/e cat $PATCHES/manifest-receivers.xml" "$MANIFEST"
 
+sed -i "s|applicationId = \"[^\"]*\"|applicationId = \"$APP_ID\"|" "$GRADLE"
 sed -i 's|^\(\s*\)compileOptions {|&\n\1    isCoreLibraryDesugaringEnabled = true|' "$GRADLE"
 sed "s|@DESUGAR_VERSION@|$DESUGAR_VERSION|" "$PATCHES/gradle-dependencies.kts" >> "$GRADLE"

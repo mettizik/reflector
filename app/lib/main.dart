@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
+import 'data/custom_emotions.dart';
 import 'screens/shell_screen.dart';
 import 'services/db_platform.dart';
 import 'services/diary_store.dart';
@@ -17,6 +18,7 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await initDbPlatform();
   final settings = await AppSettings.load();
+  await CustomEmotions.load();
   final store = DiaryStore();
   await store.load();
   await NotificationService.init(onOpenCheckin: () => _openEmotionFlow(store));
@@ -43,7 +45,7 @@ class EmotionApp extends StatelessWidget {
       listenable: settings,
       builder: (context, _) => MaterialApp(
         navigatorKey: navigatorKey,
-        title: 'Щоденник',
+        title: 'Reflector',
         debugShowCheckedModeBanner: false,
         theme: buildTheme(Brightness.light),
         darkTheme: buildTheme(Brightness.dark),

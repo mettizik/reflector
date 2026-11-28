@@ -1,7 +1,7 @@
 // Configuration of the situation modules and attribute groups.
 //
-// A module consists of parts; each part is a list of fields shown one per screen
-// when entering data and all together on one screen when editing.
+// A module consists of parts; each part is a list of fields. Explanations live in
+// placeholders and in the help popovers, not in headings.
 
 /// Transactional-analysis ego state with its explanation and colour hue.
 class EgoState {
@@ -64,6 +64,7 @@ class ModuleDef {
     required this.parts,
     this.short,
     this.help,
+    this.tip = '',
     this.showSituation = false,
   });
 
@@ -73,6 +74,9 @@ class ModuleDef {
   final String description;
   final double hue;
   final String? help;
+
+  /// Short explanation shown by the "?" button of the module.
+  final String tip;
   final bool showSituation;
   final List<PartDef> parts;
 }
@@ -80,6 +84,14 @@ class ModuleDef {
 /// Hue of the emotions block (it is edited on its own screen, not by fields).
 const double kEmotionHue = 350;
 const String kEmotionDescription = 'Що відчувалося у цій ситуації. До двох емоцій.';
+const String kEmotionTip =
+    'Що ти відчував(ла) у цій ситуації. Обери до двох слів на карті емоцій або додай власне.';
+const String kSituationHint = 'Коротко опиши ситуацію, яку хочеться зафіксувати';
+const String kSituationTip =
+    'Опиши ситуацію своїми словами, як зручно. Категорії допомагають потім знайти запис. '
+    'Позначку «повернутися пізніше» став, якщо хочеться розібрати ситуацію докладніше.';
+const String kAttrsTip =
+    'Час проставлено автоматично, його можна змінити. Решта допомагає згодом згадати контекст, але необов’язкова.';
 const int kMaxEmotions = 2;
 
 const List<ModuleDef> kModules = [
@@ -88,6 +100,8 @@ const List<ModuleDef> kModules = [
     title: 'Его-стан',
     description: 'Який внутрішній стан проявлявся: батьківський, дорослий чи дитячий',
     hue: 285,
+    tip: 'Его-стан — звичний спосіб думати, відчувати й поводитися, який вмикається в конкретний момент: '
+        'батьківський, дорослий або дитячий. Можна позначити свій стан, стан іншої людини та бажаний.',
     help: 'Его-стан — звичний спосіб думати, відчувати й поводитися, який вмикається в '
         'конкретний момент. У транзакційному аналізі їх три групи: батьківський, дорослий і дитячий.',
     parts: [
@@ -119,13 +133,15 @@ const List<ModuleDef> kModules = [
     short: 'КПТ',
     description: 'Як ситуація, думки, емоція й поведінка пов’язані між собою',
     hue: 195,
+    tip: 'Ланцюжок із ланок: ситуація, думки, емоція й поведінка. Запиши, що проносилося в голові, '
+        'що ти відчув(ла) і що було далі.',
     showSituation: true,
     parts: [
       PartDef('main', 'Ланцюжок', [
         FieldDef('thoughts', FieldType.text, 'Які думки з’явилися в той момент?',
             hint: 'Що проносилося в голові, навіть якщо це здається неважливим.'),
         FieldDef('emo', FieldType.emotion, 'Яку емоцію це викликало?',
-            hint: 'Обери або напиши своїми словами. Вибрані раніше емоції показано нижче.'),
+            hint: 'Або опиши емоцію своїми словами.'),
         FieldDef('beh', FieldType.text, 'Що було далі?',
             hint: 'Що зроблено або не зроблено після цього.'),
       ]),
@@ -135,26 +151,20 @@ const List<ModuleDef> kModules = [
 
 ModuleDef moduleByKey(String key) => kModules.firstWhere((m) => m.key == key);
 
-/// Group of attribute chips on the details screen.
+/// Expandable group of attribute chips on the details screen.
 class AttrGroup {
-  const AttrGroup(this.key, this.question, this.hue, this.options);
+  const AttrGroup(this.key, this.title, this.hue, this.options);
 
   final String key;
-  final String question;
+  final String title;
   final double hue;
   final List<String> options;
 }
 
 const List<AttrGroup> kAttrGroups = [
-  AttrGroup('act', 'Що ти робив(ла)?', 150, [
-    'Їжа', 'Дорога', 'Спорт', 'Робота', 'Хобі', 'Відпочинок', 'Розмова', 'Побут', 'Новини', 'Телефон',
-  ]),
-  AttrGroup('who', 'Хто був поруч?', 45, [
-    'Наодинці', 'Родина', 'Партнер(ка)', 'Друзі', 'Колеги', 'Тварина',
-  ]),
-  AttrGroup('where', 'Де це було?', 235, [
-    'Вдома', 'Надворі', 'На роботі', 'У дорозі', 'У гостях', 'У закладі',
-  ]),
+  AttrGroup('act', 'Активність', 150, ['Робота', 'Дорога', 'Їжа', 'Хобі', 'Відпочинок']),
+  AttrGroup('who', 'Люди', 45, ['Наодинці', 'Родина', 'Партнер(ка)', 'Друзі', 'Колеги']),
+  AttrGroup('where', 'Місце', 235, ['Вдома', 'На роботі', 'Надворі', 'У дорозі', 'У гостях']),
 ];
 
 const double kWhereHue = 235;

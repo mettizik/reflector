@@ -25,5 +25,5 @@ fi
 
 flutter build apk "--$BUILD_MODE"
 mkdir -p /out
-cp build/app/outputs/flutter-apk/app-"$BUILD_MODE".apk "/out/$APP_NAME-$BUILD_MODE.apk"
-echo "APK: dist/$APP_NAME-$BUILD_MODE.apk"
+cp build/app/outputs/flutter-apk/app-"$BUILD_MODE".apk "/out/$APK_NAME-$BUILD_MODE.apk"
+echo "APK: dist/$APK_NAME-$BUILD_MODE.apk"

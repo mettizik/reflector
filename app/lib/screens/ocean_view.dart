@@ -8,6 +8,7 @@ import '../data/field_image.dart';
 import '../theme.dart';
 import '../widgets/buttons.dart';
 import '../widgets/emotion_shape.dart';
+import '../widgets/glass.dart';
 
 /// Base map point (before aspect scaling) for the axis values [v], [e].
 Offset worldPoint(double v, double e) {
@@ -23,14 +24,15 @@ Offset worldPoint(double v, double e) {
 class OceanView extends StatefulWidget {
   const OceanView({
     super.key,
-    required this.hint,
     required this.focus,
     required this.onBack,
     required this.onConfirm,
+    this.onAddOwn,
     this.pickedIds = const {},
   });
 
-  final String hint;
+  /// Lets the user add an emotion of their own; null hides the button.
+  final Future<Emotion?> Function()? onAddOwn;
 
   /// Base map point the view is centred on at the start.
   final Offset focus;
@@ -44,7 +46,7 @@ class OceanView extends StatefulWidget {
   State<OceanView> createState() => _OceanViewState();
 }
 
-class _OceanViewState extends State<OceanView> {
+class _OceanViewState extends State<OceanView> with SingleTickerProviderStateMixin {
   static const double _maxScale = 1.6;
   static const double _stretch = 0.75;
   static const double _side = 64;
@@ -52,7 +54,14 @@ class _OceanViewState extends State<OceanView> {
   static const double _mini = 56;
   static const double _overscroll = 120;
 
+  static const int _waveTotalMs = 2800;
+  static const double _waveSpanMs = 950;
+
   final TransformationController _view = TransformationController();
+  late final AnimationController _wave =
+      AnimationController(vsync: this, duration: const Duration(milliseconds: _waveTotalMs));
+  Map<int, double> _delays = {};
+  Offset _waveDir = Offset.zero;
   Size _vp = Size.zero;
   double _sx = 1;
   double _sy = 1;
@@ -74,8 +83,49 @@ class _OceanViewState extends State<OceanView> {
 
   @override
   void dispose() {
+    _wave.dispose();
     _view.dispose();
     super.dispose();
+  }
+
+  /// A highlight wave crosses the words in a random direction, starting at the viewport edge.
+  void _playWave() {
+    if (!mounted || MediaQuery.disableAnimationsOf(context) || _vp.isEmpty) return;
+    final th = math.Random().nextDouble() * math.pi * 2;
+    final dir = Offset(math.cos(th), math.sin(th));
+    final words = allEmotions();
+    final proj = <int, double>{};
+    final visible = <double>[];
+    for (final e in words) {
+      final sx = e.x * _sx * _s + _tx;
+      final sy = e.y * _sy * _s + _ty;
+      final t = sx * dir.dx + sy * dir.dy;
+      proj[e.id] = t;
+      if (sx > -60 && sx < _vp.width + 60 && sy > -60 && sy < _vp.height + 60) visible.add(t);
+    }
+    if (visible.isEmpty) return;
+    final tmin = visible.reduce(math.min);
+    final span = math.max(1.0, visible.reduce(math.max) - tmin);
+    _delays = {
+      for (final e in words) e.id: math.min(1400.0, math.max(0.0, (proj[e.id]! - tmin) / span) * _waveSpanMs),
+    };
+    _waveDir = dir;
+    _wave.forward(from: 0);
+  }
+
+  /// Own emotion: the user adds a word, the map centres on it and it gets selected.
+  Future<void> _addOwn() async {
+    final add = widget.onAddOwn;
+    if (add == null) return;
+    final e = await add();
+    if (e == null || !mounted) return;
+    setState(() {
+      _centerOn(e.x * _sx, e.y * _sy, 1.0.clamp(_minScale, _maxScale).toDouble(), notify: false);
+      _clamp();
+      _view.value = _matrix();
+      _selected = e;
+      _shown = e;
+    });
   }
 
   void _layout(Size vp) {
@@ -89,6 +139,7 @@ class _OceanViewState extends State<OceanView> {
       _ready = true;
       _s = 0.9.clamp(_minScale, _maxScale).toDouble();
       _centerOn(widget.focus.dx * _sx, widget.focus.dy * _sy, _s, notify: false);
+      WidgetsBinding.instance.addPostFrameCallback((_) => _playWave());
     }
     _clamp();
     _view.value = _matrix();
@@ -206,19 +257,7 @@ class _OceanViewState extends State<OceanView> {
                                   transform: _matrix(),
                                   child: Stack(
                                     clipBehavior: Clip.none,
-                                    children: [
-                                      for (var i = 0; i < kEmotions.length; i++)
-                                        _Word(
-                                          emotion: kEmotions[i],
-                                          index: i,
-                                          x: kEmotions[i].x * _sx,
-                                          y: kEmotions[i].y * _sy,
-                                          far: _far,
-                                          selected: identical(_selected, kEmotions[i]),
-                                          picked: widget.pickedIds.contains(kEmotions[i].id),
-                                          onTap: () => _select(kEmotions[i]),
-                                        ),
-                                    ],
+                                    children: _wordWidgets(),
                                   ),
                                 ),
                               ),
@@ -250,6 +289,14 @@ class _OceanViewState extends State<OceanView> {
                             semanticLabel: 'Показати все',
                             onTap: _overview,
                           ),
+                          if (widget.onAddOwn != null) ...[
+                            const SizedBox(height: 8),
+                            RoundIconButton(
+                              icon: Icons.add_reaction_outlined,
+                              semanticLabel: 'Додати свою емоцію',
+                              onTap: _addOwn,
+                            ),
+                          ],
                         ],
                       ),
                     ),
@@ -272,26 +319,39 @@ class _OceanViewState extends State<OceanView> {
     );
   }
 
-  Widget _topBar(Tokens t) => DecoratedBox(
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [withAlphaF(t.bg, 0.94), withAlphaF(t.bg, 0.94), withAlphaF(t.bg, 0)],
-            stops: const [0, 0.7, 1],
-          ),
-        ),
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(14, 12, 14, 16),
-          child: Row(
-            children: [
-              BackCircle(onTap: widget.onBack),
-              const SizedBox(width: 12),
-              Expanded(child: Text(widget.hint, style: sans(14, color: t.muted, height: 1.35))),
-            ],
-          ),
-        ),
+  Widget _topBar(Tokens t) => Padding(
+        padding: const EdgeInsets.fromLTRB(14, 12, 14, 0),
+        child: Align(alignment: Alignment.centerLeft, child: BackCircle(onTap: widget.onBack)),
       );
+
+  List<Widget> _wordWidgets() {
+    final words = allEmotions();
+    Widget build(Emotion e, int i) => _Word(
+          emotion: e,
+          index: i,
+          x: e.x * _sx,
+          y: e.y * _sy,
+          far: _far,
+          selected: identical(_selected, e),
+          picked: widget.pickedIds.contains(e.id),
+          wave: _wave,
+          waveMs: _waveTotalMs.toDouble(),
+          delay: _delays[e.id],
+          waveDir: _waveDir,
+          onTap: () => _select(e),
+        );
+    final out = <Widget>[];
+    Widget? selected;
+    for (var i = 0; i < words.length; i++) {
+      if (identical(_selected, words[i])) {
+        selected = build(words[i], i);
+      } else {
+        out.add(build(words[i], i));
+      }
+    }
+    if (selected != null) out.add(selected);
+    return out;
+  }
 
   Widget _miniMap(Tokens t) {
     final wide = _ww >= _wh;
@@ -321,13 +381,11 @@ class _OceanViewState extends State<OceanView> {
   Widget _sheet(Tokens t) {
     final s = _shown;
     if (s == null) return const SizedBox.shrink();
-    return Container(
+    return Glass(
+      radius: 30,
+      blur: 18,
+      fill: withAlphaF(t.surf, 0.84),
       padding: const EdgeInsets.fromLTRB(18, 18, 18, 16),
-      decoration: BoxDecoration(
-        color: t.surf,
-        borderRadius: BorderRadius.circular(30),
-        boxShadow: [BoxShadow(color: t.shadow, blurRadius: 44, offset: const Offset(0, 12))],
-      ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -384,6 +442,10 @@ class _Word extends StatefulWidget {
     required this.far,
     required this.selected,
     required this.picked,
+    required this.wave,
+    required this.waveMs,
+    required this.delay,
+    required this.waveDir,
     required this.onTap,
   });
 
@@ -394,6 +456,10 @@ class _Word extends StatefulWidget {
   final bool far;
   final bool selected;
   final bool picked;
+  final Animation<double> wave;
+  final double waveMs;
+  final double? delay;
+  final Offset waveDir;
   final VoidCallback onTap;
 
   @override
@@ -402,8 +468,23 @@ class _Word extends StatefulWidget {
 
 class _WordState extends State<_Word> {
   static const BorderRadius _haloShape = BorderRadius.all(Radius.elliptical(76, 62));
+  static const double _glowMs = 600;
+  static const double _bobMs = 1100;
+  static const double _push = 7;
+  static const double _lift = 6;
 
   bool _hover = false;
+
+  /// Highlight of the halo while the wave passes: 0 -> 1 -> 0.
+  double _glow(double p) => p <= 0 || p >= 1 ? 0 : math.sin(p * math.pi);
+
+  /// Float on the water: up and forward, a counter swing, then rest.
+  double _bob(double p) {
+    if (p <= 0 || p >= 1) return 0;
+    if (p < 0.3) return p / 0.3;
+    if (p < 0.65) return 1 - (p - 0.3) / 0.35 * 1.45;
+    return -0.45 + (p - 0.65) / 0.35 * 0.45;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -420,33 +501,105 @@ class _WordState extends State<_Word> {
         child: GestureDetector(
           behavior: HitTestBehavior.opaque,
           onTap: widget.onTap,
-          child: Stack(
-            clipBehavior: Clip.none,
-            children: [
-              Positioned(
-                left: -24,
-                top: -10,
-                width: 152,
-                height: 124,
-                child: Transform.rotate(
-                  angle: (-24 + (widget.index % 6) * 10) * math.pi / 180,
-                  child: Stack(
-                    children: [
-                      Positioned.fill(
-                        child: DecoratedBox(
-                          decoration: BoxDecoration(
-                            color: withAlphaF(e.color, t.halo),
-                            borderRadius: _haloShape,
+          child: AnimatedBuilder(
+            animation: widget.wave,
+            builder: (context, child) {
+              final d = widget.delay;
+              var glow = 0.0;
+              var offset = Offset.zero;
+              if (d != null && widget.wave.isAnimating) {
+                final ms = widget.wave.value * widget.waveMs - d;
+                glow = _glow(ms / _glowMs);
+                final b = _bob(ms / _bobMs);
+                offset = Offset(widget.waveDir.dx * _push * b, (widget.waveDir.dy * _push - _lift) * b);
+              }
+              return Transform.translate(
+                offset: offset,
+                child: Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    Positioned(
+                      left: -24,
+                      top: -10,
+                      width: 152,
+                      height: 124,
+                      child: AnimatedScale(
+                        scale: widget.selected ? 1.4 : 1,
+                        duration: const Duration(milliseconds: 500),
+                        curve: Curves.easeOut,
+                        child: Transform.rotate(
+                          angle: (-24 + (widget.index % 6) * 10) * math.pi / 180,
+                          child: Stack(
+                            children: [
+                              Positioned.fill(
+                                child: DecoratedBox(
+                                  decoration: BoxDecoration(
+                                    color: withAlphaF(e.color, t.halo),
+                                    borderRadius: _haloShape,
+                                  ),
+                                ),
+                              ),
+                              Positioned.fill(
+                                child: AnimatedOpacity(
+                                  opacity: _hover || widget.selected ? 1 : 0,
+                                  duration: const Duration(milliseconds: 900),
+                                  curve: Curves.easeInOut,
+                                  child: DecoratedBox(
+                                    decoration: BoxDecoration(color: e.color, borderRadius: _haloShape),
+                                  ),
+                                ),
+                              ),
+                              if (glow > 0)
+                                Positioned.fill(
+                                  child: Opacity(
+                                    opacity: glow * 0.86,
+                                    child: DecoratedBox(
+                                      decoration: BoxDecoration(color: e.color, borderRadius: _haloShape),
+                                    ),
+                                  ),
+                                ),
+                            ],
                           ),
                         ),
                       ),
-                      Positioned.fill(
-                        child: AnimatedOpacity(
-                          opacity: _hover ? 1 : 0,
-                          duration: const Duration(milliseconds: 900),
-                          curve: Curves.easeInOut,
-                          child: DecoratedBox(
-                            decoration: BoxDecoration(color: e.color, borderRadius: _haloShape),
+                    ),
+                    child!,
+                  ],
+                ),
+              );
+            },
+            child: Positioned.fill(
+              child: Opacity(
+                opacity: widget.picked ? 0.45 : 1,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(color: e.color, shape: BoxShape.circle),
+                  child: Stack(
+                    children: [
+                      if (e.id > 1000)
+                        Positioned.fill(
+                          child: CustomPaint(painter: _DashedRing(withAlphaF(t.ink, 0.35))),
+                        ),
+                      Center(
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 4),
+                          child: AnimatedOpacity(
+                            opacity: widget.far ? 0 : 1,
+                            duration: const Duration(milliseconds: 200),
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  for (final line in e.name.split(' '))
+                                    Text(
+                                      line,
+                                      softWrap: false,
+                                      textScaler: TextScaler.noScaling,
+                                      style: sans(14, w: 700, color: e.textColor),
+                                    ),
+                                ],
+                              ),
+                            ),
                           ),
                         ),
                       ),
@@ -454,62 +607,37 @@ class _WordState extends State<_Word> {
                   ),
                 ),
               ),
-              Positioned.fill(
-                child: Opacity(
-                  opacity: widget.picked ? 0.55 : 1,
-                  child: DecoratedBox(
-                    decoration: BoxDecoration(color: e.color, shape: BoxShape.circle),
-                    child: Center(
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 4),
-                        child: AnimatedOpacity(
-                          opacity: widget.far ? 0 : 1,
-                          duration: const Duration(milliseconds: 200),
-                          child: FittedBox(
-                            fit: BoxFit.scaleDown,
-                            child: Column(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                for (final line in e.name.split(' '))
-                                  Text(
-                                    line,
-                                    softWrap: false,
-                                    textScaler: TextScaler.noScaling,
-                                    style: sans(14, w: 700, color: e.textColor),
-                                  ),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-              if (widget.selected || widget.picked)
-                Positioned(
-                  left: -7,
-                  top: -7,
-                  right: -7,
-                  bottom: -7,
-                  child: IgnorePointer(
-                    child: DecoratedBox(
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        border: Border.all(
-                          color: widget.selected ? t.accent : t.muted,
-                          width: 3,
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-            ],
+            ),
           ),
         ),
       ),
     );
   }
+}
+
+/// Thin dashed ring that marks a word added by the user.
+class _DashedRing extends CustomPainter {
+  _DashedRing(this.color);
+
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final r = size.width / 2 - 5;
+    final c = Offset(size.width / 2, size.height / 2);
+    final paint = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2;
+    const dashes = 36;
+    for (var i = 0; i < dashes; i += 2) {
+      final a0 = 2 * math.pi * i / dashes;
+      canvas.drawArc(Rect.fromCircle(center: c, radius: r), a0, 2 * math.pi / dashes, false, paint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_DashedRing old) => old.color != color;
 }
 
 class _MiniPainter extends CustomPainter {
@@ -526,7 +654,7 @@ class _MiniPainter extends CustomPainter {
     final ky = size.height / world.height;
     final sx = world.width / kWorld;
     final sy = world.height / kWorld;
-    for (final e in kEmotions) {
+    for (final e in allEmotions()) {
       canvas.drawCircle(Offset(e.x * sx * kx, e.y * sy * ky), 2.2, Paint()..color = e.color);
     }
     final m = ctrl.value;

@@ -216,9 +216,29 @@ final List<Emotion> kEmotions = _layout();
 final Map<String, Emotion> _byName = {for (final e in kEmotions) e.name: e};
 final Map<int, Emotion> _byId = {for (final e in kEmotions) e.id: e};
 
-Emotion? emotionByName(String name) => _byName[name];
+/// Emotions added by the user; filled by `CustomEmotions` at start.
+final List<Emotion> kCustomEmotions = [];
 
-Emotion? emotionById(int id) => _byId[id];
+/// Built-in and custom emotions together.
+List<Emotion> allEmotions() => [...kEmotions, ...kCustomEmotions];
+
+Emotion? emotionByName(String name) {
+  final e = _byName[name];
+  if (e != null) return e;
+  for (final c in kCustomEmotions) {
+    if (c.name == name) return c;
+  }
+  return null;
+}
+
+Emotion? emotionById(int id) {
+  final e = _byId[id];
+  if (e != null) return e;
+  for (final c in kCustomEmotions) {
+    if (c.id == id) return c;
+  }
+  return null;
+}
 
 List<Emotion> _layout() {
   final n = _rows.length;

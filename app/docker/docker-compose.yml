@@ -6,7 +6,9 @@ services:
     environment:
       APP_NAME: ${APP_NAME:-emotion_app}
       APP_ORG: ${APP_ORG:-dev.example}
-      APP_LABEL: ${APP_LABEL:-Емоції}
+      APP_LABEL: ${APP_LABEL:-Reflector}
+      APP_ID: ${APP_ID:-work.metizik.reflector}
+      APK_NAME: ${APK_NAME:-reflector}
       DESUGAR_VERSION: ${DESUGAR_VERSION:-2.1.4}
       RUN_CHECKS: ${RUN_CHECKS:-true}
       CHECKS_ONLY: ${CHECKS_ONLY:-false}

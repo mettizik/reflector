@@ -1,0 +1,527 @@
+import 'package:flutter/material.dart';
+
+import '../data/modules.dart';
+import '../models/record.dart';
+import '../services/module_data.dart';
+import '../theme.dart';
+import '../util.dart';
+import 'buttons.dart';
+import 'chips.dart';
+import 'glass.dart';
+import 'inputs.dart';
+import 'screen_scaffold.dart';
+
+/// Tinted card used as a stage card and as an expandable block.
+class _TintCard extends StatelessWidget {
+  const _TintCard({required this.hue, required this.child, this.onTap});
+
+  final double hue;
+  final Widget child;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Tokens.of(context);
+    final tint = Tint.of(context, hue);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: Container(
+          width: double.infinity,
+          padding: const EdgeInsets.fromLTRB(20, 18, 16, 18),
+          decoration: BoxDecoration(
+            gradient: tint.card,
+            borderRadius: BorderRadius.circular(30),
+            border: Border.all(color: t.edge),
+          ),
+          child: child,
+        ),
+      ),
+    );
+  }
+}
+
+/// Expandable block: a tap anywhere opens it, a tap on the header closes it.
+class ExpandBlock extends StatelessWidget {
+  const ExpandBlock({
+    super.key,
+    required this.title,
+    required this.hue,
+    required this.open,
+    required this.onToggle,
+    required this.body,
+    this.summary,
+    this.onOpenTap,
+  });
+
+  final String title;
+  final double hue;
+  final bool open;
+  final VoidCallback onToggle;
+
+  /// Content of the expanded block.
+  final Widget body;
+
+  /// Content of the collapsed block under the title.
+  final Widget? summary;
+
+  /// Replaces the default "expand" action of the collapsed block.
+  final VoidCallback? onOpenTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Tokens.of(context);
+    final tint = Tint.of(context, hue);
+    final header = GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: open ? onToggle : (onOpenTap ?? onToggle),
+      child: Row(
+        children: [
+          Expanded(child: Text(title, style: sans(16, w: 700, color: tint.fg))),
+          AnimatedRotation(
+            turns: open ? 0.5 : 0,
+            duration: const Duration(milliseconds: 200),
+            child: Icon(Icons.keyboard_arrow_down_rounded, color: tint.fg),
+          ),
+        ],
+      ),
+    );
+    return _TintCard(
+      hue: hue,
+      onTap: open ? null : (onOpenTap ?? onToggle),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          header,
+          if (open) ...[const SizedBox(height: 14), body] else if (summary != null) ...[
+            const SizedBox(height: 8),
+            DefaultTextStyle(style: sans(14, w: 600, color: t.ink, height: 1.4), child: summary!),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// Card of the "what to record" stage: title, help button and a summary.
+class HubCard extends StatelessWidget {
+  const HubCard({
+    super.key,
+    required this.title,
+    required this.hue,
+    required this.tip,
+    required this.onTap,
+    this.summary = '',
+    this.filled = false,
+  });
+
+  final String title;
+  final double hue;
+  final String tip;
+  final String summary;
+  final bool filled;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final tint = Tint.of(context, hue);
+    return _TintCard(
+      hue: hue,
+      onTap: onTap,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(child: Text(title, style: sans(16, w: 700, color: tint.fg))),
+              if (filled) Text('Змінити', style: sans(13, w: 700, color: tint.fg)),
+              const SizedBox(width: 10),
+              HelpButton(text: tip, size: 30),
+            ],
+          ),
+          if (summary.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            Text(summary, style: sans(14, w: 600, height: 1.4)),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// Chosen emotions with their removal crosses and the "add" button.
+class EmotionsEditor extends StatelessWidget {
+  const EmotionsEditor({super.key, required this.record, required this.onChanged, required this.onAdd});
+
+  final Record record;
+  final VoidCallback onChanged;
+  final VoidCallback onAdd;
+
+  @override
+  Widget build(BuildContext context) {
+    return Wrap(
+      spacing: 8,
+      runSpacing: 8,
+      children: [
+        for (var i = 0; i < record.emotions.length; i++)
+          if (record.emotions[i].emotion != null)
+            EmotionPill(
+              emotion: record.emotions[i].emotion!,
+              onRemove: () {
+                record.emotions.removeAt(i);
+                onChanged();
+              },
+            ),
+        if (record.emotions.length < kMaxEmotions) AddPill(label: '＋ додати емоцію', onTap: onAdd),
+      ],
+    );
+  }
+}
+
+/// Fields of one module (ego state or CBT chain) written straight into the record.
+class ModuleEditor extends StatefulWidget {
+  const ModuleEditor({
+    super.key,
+    required this.module,
+    required this.record,
+    required this.onChanged,
+    required this.onPickEmotion,
+    this.showHelp = false,
+  });
+
+  final ModuleDef module;
+  final Record record;
+  final VoidCallback onChanged;
+  final VoidCallback onPickEmotion;
+
+  /// Whether the long module explanation is shown above the fields.
+  final bool showHelp;
+
+  @override
+  State<ModuleEditor> createState() => _ModuleEditorState();
+}
+
+class _ModuleEditorState extends State<ModuleEditor> {
+  final Set<String> _opened = {};
+
+  ModuleDef get _m => widget.module;
+  Record get _r => widget.record;
+
+  String _get(PartDef p, FieldDef f) => _r.modules[_m.key]?[p.key]?[f.key] ?? '';
+
+  void _set(PartDef p, FieldDef f, String v) {
+    _r.modules.putIfAbsent(_m.key, () => {}).putIfAbsent(p.key, () => {})[f.key] = v;
+  }
+
+  bool _has(PartDef p) => (_r.modules[_m.key]?[p.key] ?? const <String, String>{})
+      .values
+      .any((v) => v.trim().isNotEmpty);
+
+  bool get _filled {
+    final d = _r.modules[_m.key];
+    return d != null && cleanModuleData(_m, d).isNotEmpty;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Tokens.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (widget.showHelp && _m.help != null)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 14),
+            child: Text(_m.help!, style: sans(14, color: t.muted, height: 1.5)),
+          ),
+        if (_m.showSituation) ...[
+          QuoteBox(_r.title.isEmpty ? 'Ситуація без опису' : _r.title),
+          Padding(
+            padding: const EdgeInsets.only(bottom: 18),
+            child: SoftField(
+              key: ValueKey('${_m.key}-detail'),
+              initial: _r.modules[_m.key]?['main']?['detail'] ?? '',
+              hint: 'Уточни ситуацію, якщо хочеться',
+              minLines: 2,
+              onChanged: (v) =>
+                  _r.modules.putIfAbsent(_m.key, () => {}).putIfAbsent('main', () => {})['detail'] = v,
+            ),
+          ),
+        ],
+        for (final p in _m.parts) _part(p),
+        if (_filled)
+          Center(
+            child: QuietLink(
+              label: 'Прибрати цей блок',
+              onTap: () {
+                _r.modules.remove(_m.key);
+                widget.onChanged();
+              },
+            ),
+          ),
+      ],
+    );
+  }
+
+  Widget _part(PartDef p) {
+    final t = Tokens.of(context);
+    if (p.what != null && !_opened.contains(p.key) && !_has(p)) {
+      return Padding(
+        padding: const EdgeInsets.only(bottom: 14),
+        child: SizedBox(
+          width: double.infinity,
+          child: GhostButton(
+            label: '＋ Додати ${p.what}',
+            onTap: () => setState(() => _opened.add(p.key)),
+          ),
+        ),
+      );
+    }
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 22),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (_m.parts.length > 1) Text(p.label, style: serif(19)),
+          if (p.help != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 6),
+              child: Text(p.help!, style: sans(14, color: t.muted, height: 1.5)),
+            ),
+          for (final f in p.fields) _field(p, f),
+        ],
+      ),
+    );
+  }
+
+  Widget _field(PartDef p, FieldDef f) {
+    final t = Tokens.of(context);
+    final key = ValueKey('${_m.key}-${p.key}-${f.key}');
+    final Widget input;
+    switch (f.type) {
+      case FieldType.options:
+        final selected = egoStateByName(_get(p, f));
+        input = Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final s in kEgoStates)
+                  PillChip(
+                    label: s.name,
+                    hue: s.hue,
+                    on: _get(p, f) == s.name,
+                    onTap: () => setState(() => _set(p, f, _get(p, f) == s.name ? '' : s.name)),
+                  ),
+              ],
+            ),
+            if (selected != null)
+              Padding(
+                padding: const EdgeInsets.only(top: 10),
+                child: Text(selected.description, style: sans(13, color: t.muted, height: 1.4)),
+              ),
+          ],
+        );
+      case FieldType.line:
+        input = LineField(
+          key: key,
+          initial: _get(p, f),
+          hint: f.hint,
+          onChanged: (v) => _set(p, f, v),
+        );
+      case FieldType.emotion:
+        input = Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (var i = 0; i < _r.emotions.length; i++)
+                    if (_r.emotions[i].emotion != null)
+                      EmotionPill(
+                        emotion: _r.emotions[i].emotion!,
+                        onRemove: () {
+                          _r.emotions.removeAt(i);
+                          widget.onChanged();
+                        },
+                      ),
+                  if (_r.emotions.length < kMaxEmotions)
+                    AddPill(label: 'Обрати', onTap: widget.onPickEmotion),
+                ],
+              ),
+            ),
+            SoftField(key: key, initial: _get(p, f), hint: f.hint, onChanged: (v) => _set(p, f, v)),
+          ],
+        );
+      case FieldType.text:
+        input = SoftField(key: key, initial: _get(p, f), hint: f.hint, onChanged: (v) => _set(p, f, v));
+    }
+    return Padding(
+      padding: const EdgeInsets.only(top: 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Text(f.question, style: sans(14, w: 700)),
+          ),
+          input,
+        ],
+      ),
+    );
+  }
+}
+
+/// Date, time and the three expandable attribute groups.
+class AttrsEditor extends StatefulWidget {
+  const AttrsEditor({super.key, required this.record, required this.onChanged});
+
+  final Record record;
+  final VoidCallback onChanged;
+
+  @override
+  State<AttrsEditor> createState() => _AttrsEditorState();
+}
+
+class _AttrsEditorState extends State<AttrsEditor> {
+  final Set<String> _open = {};
+  String? _adding;
+  String _word = '';
+  int _gen = 0;
+
+  Record get _r => widget.record;
+
+  Future<void> _pickDate() async {
+    final now = DateTime.now();
+    final d = await showDatePicker(
+      context: context,
+      initialDate: _r.ts.isAfter(now) ? now : _r.ts,
+      firstDate: DateTime(2020),
+      lastDate: now,
+    );
+    if (d == null) return;
+    setState(() => _r.ts = DateTime(d.year, d.month, d.day, _r.ts.hour, _r.ts.minute));
+    widget.onChanged();
+  }
+
+  Future<void> _pickTime() async {
+    final t = await showTimePicker(
+      context: context,
+      initialTime: TimeOfDay(hour: _r.ts.hour, minute: _r.ts.minute),
+      builder: (c, child) => MediaQuery(
+        data: MediaQuery.of(c).copyWith(alwaysUse24HourFormat: true),
+        child: child!,
+      ),
+    );
+    if (t == null) return;
+    setState(() => _r.ts = DateTime(_r.ts.year, _r.ts.month, _r.ts.day, t.hour, t.minute));
+    widget.onChanged();
+  }
+
+  Widget _stamp(IconData icon, String text, VoidCallback onTap) {
+    final t = Tokens.of(context);
+    return Glass(
+      radius: 22,
+      onTap: onTap,
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
+      child: Row(
+        children: [
+          Icon(icon, size: 19, color: t.muted),
+          const SizedBox(width: 10),
+          Text(text, style: sans(16, w: 700)),
+        ],
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.only(bottom: 14),
+          child: Row(
+            children: [
+              Expanded(child: _stamp(Icons.calendar_today_outlined, formatDay(_r.ts), _pickDate)),
+              const SizedBox(width: 10),
+              _stamp(Icons.schedule_rounded, hm(_r.ts.hour, _r.ts.minute), _pickTime),
+            ],
+          ),
+        ),
+        for (final g in kAttrGroups) _group(g),
+      ],
+    );
+  }
+
+  Widget _group(AttrGroup g) {
+    final sel = _r.attrs.putIfAbsent(g.key, () => <String>[]);
+    final open = _open.contains(g.key);
+    return ExpandBlock(
+      title: g.title,
+      hue: g.hue,
+      open: open,
+      onToggle: () => setState(() => open ? _open.remove(g.key) : _open.add(g.key)),
+      summary: sel.isEmpty ? null : Text(sel.join(' · ')),
+      body: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final o in [...g.options, ...sel.where((x) => !g.options.contains(x))])
+                PillChip(
+                  label: o,
+                  hue: g.hue,
+                  on: sel.contains(o),
+                  onTap: () {
+                    setState(() => sel.contains(o) ? sel.remove(o) : sel.add(o));
+                    widget.onChanged();
+                  },
+                ),
+              if (_adding != g.key) AddPill(label: '＋ своє', onTap: () => setState(() => _adding = g.key)),
+            ],
+          ),
+          if (_adding == g.key)
+            Padding(
+              padding: const EdgeInsets.only(top: 12),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: LineField(
+                      key: ValueKey('own-${g.key}-$_gen'),
+                      initial: '',
+                      hint: 'Своє слово',
+                      maxLength: 30,
+                      autofocus: true,
+                      onChanged: (v) => _word = v,
+                    ),
+                  ),
+                  TextButton(
+                    onPressed: () {
+                      final v = _word.trim();
+                      setState(() {
+                        if (v.isNotEmpty && !sel.contains(v)) sel.add(v);
+                        _adding = null;
+                        _word = '';
+                        _gen++;
+                      });
+                      widget.onChanged();
+                    },
+                    child: const Text('Додати'),
+                  ),
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}

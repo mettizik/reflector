@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 
 import '../theme.dart';
+import 'glass.dart';
 
+/// Main action: accent-tinted glass pill.
 class PrimaryButton extends StatelessWidget {
   const PrimaryButton({super.key, required this.label, required this.onTap});
 
@@ -14,20 +16,18 @@ class PrimaryButton extends StatelessWidget {
     return SizedBox(
       width: double.infinity,
       height: 54,
-      child: FilledButton(
-        onPressed: onTap,
-        style: FilledButton.styleFrom(
-          backgroundColor: t.accent,
-          foregroundColor: t.onAccent,
-          shape: const StadiumBorder(),
-          textStyle: sans(16, w: 700),
-        ),
-        child: Text(label),
+      child: Glass(
+        radius: 27,
+        onTap: onTap,
+        fill: withAlphaF(t.accent, 0.26),
+        borderColor: withAlphaF(t.accent, 0.5),
+        child: Center(child: Text(label, style: sans(16, w: 700, color: t.ink))),
       ),
     );
   }
 }
 
+/// Secondary action: plain glass pill.
 class GhostButton extends StatelessWidget {
   const GhostButton({super.key, required this.label, required this.onTap});
 
@@ -39,15 +39,11 @@ class GhostButton extends StatelessWidget {
     final t = Tokens.of(context);
     return SizedBox(
       height: 50,
-      child: OutlinedButton(
-        onPressed: onTap,
-        style: OutlinedButton.styleFrom(
-          foregroundColor: t.ink,
-          side: BorderSide(color: t.line, width: 1.5),
-          shape: const StadiumBorder(),
-          textStyle: sans(16, w: 700),
-        ),
-        child: Text(label),
+      child: Glass(
+        radius: 25,
+        onTap: onTap,
+        padding: const EdgeInsets.symmetric(horizontal: 22),
+        child: Center(child: Text(label, style: sans(16, w: 700, color: t.ink))),
       ),
     );
   }
@@ -90,26 +86,8 @@ class RoundIconButton extends StatelessWidget {
   final double size;
 
   @override
-  Widget build(BuildContext context) {
-    final t = Tokens.of(context);
-    return Semantics(
-      button: true,
-      label: semanticLabel,
-      child: GestureDetector(
-        onTap: onTap,
-        child: Container(
-          width: size,
-          height: size,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            color: t.surf,
-            border: Border.all(color: t.line, width: 1.5),
-          ),
-          child: Icon(icon, size: size * 0.45, color: t.ink),
-        ),
-      ),
-    );
-  }
+  Widget build(BuildContext context) =>
+      GlassCircle(icon: icon, onTap: onTap, semanticLabel: semanticLabel, size: size);
 }
 
 class BackCircle extends StatelessWidget {

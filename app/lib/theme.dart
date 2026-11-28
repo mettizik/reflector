@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'data/palette.dart';
 
-/// Кольорові токени світлої й темної тем (ті самі, що в прототипі).
+/// Colour tokens of the light and dark themes (warm palette, glass controls).
 class Tokens {
   const Tokens({
     required this.bg,
@@ -15,6 +15,12 @@ class Tokens {
     required this.shadow,
     required this.halo,
     required this.soft,
+    required this.fill,
+    required this.edge,
+    required this.glow1,
+    required this.glow2,
+    required this.aura,
+    required this.namePct,
   });
 
   final Color bg;
@@ -30,39 +36,71 @@ class Tokens {
   /// Background of unselected chips and similar soft controls.
   final Color soft;
 
+  /// Translucent fill of glass controls and its hairline edge.
+  final Color fill;
+  final Color edge;
+
+  /// Warm glows painted behind the whole app.
+  final Color glow1;
+  final Color glow2;
+
+  /// Opacity of the drifting emotion colour field.
+  final double aura;
+
+  /// Share of the emotion colour in emotion names (the rest is ink).
+  final double namePct;
+
   static const light = Tokens(
-    bg: Color(0xFFF6F5FC),
-    surf: Color(0xFFFFFFFF),
-    ink: Color(0xFF1F2142),
-    muted: Color(0xFF6A6E91),
-    line: Color(0xFFDEDDF0),
-    accent: Color(0xFF3B3F96),
+    bg: Color(0xFFFBF5EC),
+    surf: Color(0xFFFFFDF9),
+    ink: Color(0xFF2B211C),
+    muted: Color(0xFF7B6B60),
+    line: Color(0xFFE9DCCB),
+    accent: Color(0xFFB4532A),
     onAccent: Color(0xFFFFFFFF),
-    shadow: Color(0x2E1E1B46),
+    shadow: Color(0x2E5A3214),
     halo: 0.28,
-    soft: Color(0xFFEEECF9),
+    soft: Color(0xFFF5EADB),
+    fill: Color(0x85FFFFFF),
+    edge: Color(0x24785028),
+    glow1: Color(0x80FFBE8C),
+    glow2: Color(0x52FFA0A0),
+    aura: 0.30,
+    namePct: 0.58,
   );
 
   static const dark = Tokens(
-    bg: Color(0xFF181A2E),
-    surf: Color(0xFF25284A),
-    ink: Color(0xFFF0F1FC),
-    muted: Color(0xFFA3A7C9),
-    line: Color(0xFF363A64),
-    accent: Color(0xFFCFD3FF),
-    onAccent: Color(0xFF181A2E),
+    bg: Color(0xFF1B1613),
+    surf: Color(0xFF2A221D),
+    ink: Color(0xFFF6EDE3),
+    muted: Color(0xFFB8A99B),
+    line: Color(0xFF3D332B),
+    accent: Color(0xFFF2C79B),
+    onAccent: Color(0xFF1B1613),
     shadow: Color(0x80000000),
     halo: 0.22,
-    soft: Color(0xFF2D3158),
+    soft: Color(0xFF33291F),
+    fill: Color(0x12FFECDC),
+    edge: Color(0x21FFECDC),
+    glow1: Color(0x29FF965A),
+    glow2: Color(0x21D25A78),
+    aura: 0.26,
+    namePct: 0.80,
   );
 
   static Tokens of(BuildContext context) =>
       Theme.of(context).brightness == Brightness.dark ? dark : light;
 }
 
-/// Tinted colours of chips, derived from one hue and adapted to the theme.
+/// Tinted colours derived from one hue and adapted to the theme.
 class Tint {
-  const Tint({required this.bg, required this.fg, required this.strong, required this.bar});
+  const Tint({
+    required this.bg,
+    required this.fg,
+    required this.strong,
+    required this.deep,
+    required this.bar,
+  });
 
   /// Soft background of a chip.
   final Color bg;
@@ -72,6 +110,9 @@ class Tint {
 
   /// Background of a selected chip (text is [fg]).
   final Color strong;
+
+  /// Deeper end of the selected gradient.
+  final Color deep;
 
   /// Fill of statistic bars.
   final Color bar;
@@ -83,15 +124,38 @@ class Tint {
             bg: Palette.oklch(0.30, 0.06, hue),
             fg: Palette.oklch(0.90, 0.08, hue),
             strong: Palette.oklch(0.39, 0.10, hue),
+            deep: Palette.oklch(0.33, 0.14, hue),
             bar: Palette.oklch(0.76, 0.15, hue),
           )
         : Tint(
             bg: Palette.oklch(0.95, 0.045, hue),
             fg: Palette.oklch(0.36, 0.11, hue),
             strong: Palette.oklch(0.87, 0.10, hue),
+            deep: Palette.oklch(0.81, 0.14, hue),
             bar: Palette.oklch(0.54, 0.19, hue),
           );
   }
+
+  /// Opaque pastel gradient of an unselected chip.
+  LinearGradient get pastel => LinearGradient(
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        colors: [bg, strong],
+      );
+
+  /// Gradient of a selected chip.
+  LinearGradient get selected => LinearGradient(
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        colors: [strong, deep],
+      );
+
+  /// Light translucent gradient of cards.
+  LinearGradient get card => LinearGradient(
+        begin: const Alignment(-1, -0.3),
+        end: const Alignment(1, 0.3),
+        colors: [withAlphaF(bg, 0.38), withAlphaF(strong, 0.5)],
+      );
 }
 
 Color withAlphaF(Color c, double a) => c.withAlpha((a * 255).round());
@@ -124,7 +188,7 @@ TextStyle serif(double size, {int w = 500, Color? color, double? height}) =>
 ThemeData buildTheme(Brightness b) {
   final t = b == Brightness.dark ? Tokens.dark : Tokens.light;
   final scheme = ColorScheme.fromSeed(
-    seedColor: const Color(0xFF3B3F96),
+    seedColor: const Color(0xFFB4532A),
     brightness: b,
   ).copyWith(
     surface: t.surf,

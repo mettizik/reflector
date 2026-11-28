@@ -3,26 +3,27 @@ import 'package:flutter/material.dart';
 import '../models/record.dart';
 import '../services/diary_store.dart';
 import '../services/settings.dart';
-import '../theme.dart';
 import '../widgets/buttons.dart';
-import 'attr_screen.dart';
+import '../widgets/glass.dart';
 import 'emotion_picker.dart';
+import 'record_flow.dart';
 import 'settings_screen.dart';
-import 'situation_screen.dart';
 import 'tabs.dart';
 
-/// Opens the standalone emotion flow: pick a word, then the details screen.
+/// Opens the standalone emotion flow: pick a word, then the details stage.
 Future<void> startEmotionRecord(BuildContext context, DiaryStore store) async {
   final navigator = Navigator.of(context);
   final picked = await pickEmotion(context);
   if (picked == null) return;
   final record = Record(kind: RecordKind.emotion, emotions: [EmotionRef.of(picked)]);
   await navigator.push(
-    MaterialPageRoute<void>(builder: (_) => AttrScreen(store: store, record: record)),
+    MaterialPageRoute<void>(
+      builder: (_) => RecordFlow(store: store, record: record, create: true),
+    ),
   );
 }
 
-/// Main screen with the three tabs.
+/// Main screen: three swipeable tabs under floating header buttons and a floating icon navigation.
 class ShellScreen extends StatefulWidget {
   const ShellScreen({super.key, required this.store, required this.settings});
 
@@ -34,18 +35,30 @@ class ShellScreen extends StatefulWidget {
 }
 
 class _ShellScreenState extends State<ShellScreen> {
-  static const List<String> _labels = ['Записати', 'Щоденник', 'Статистика'];
+  static const List<(IconData, String)> _tabs = [
+    (Icons.add_circle_outline_rounded, 'Записати'),
+    (Icons.calendar_month_outlined, 'Щоденник'),
+    (Icons.show_chart_rounded, 'Статистика'),
+  ];
 
+  final PageController _pages = PageController();
   int _tab = 0;
+
+  @override
+  void dispose() {
+    _pages.dispose();
+    super.dispose();
+  }
+
+  void _selectTab(int i) {
+    _pages.animateToPage(i, duration: const Duration(milliseconds: 260), curve: Curves.easeOutCubic);
+  }
 
   void _open(Record r) {
     final copy = r.copy();
-    final navigator = Navigator.of(context);
-    navigator.push(
+    Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) => copy.isEmotionOnly
-            ? AttrScreen(store: widget.store, record: copy)
-            : SituationScreen(store: widget.store, record: copy),
+        builder: (_) => RecordFlow(store: widget.store, record: copy, create: false),
       ),
     );
   }
@@ -53,7 +66,7 @@ class _ShellScreenState extends State<ShellScreen> {
   void _newSituation() {
     Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) => SituationScreen(store: widget.store, record: Record()),
+        builder: (_) => RecordFlow(store: widget.store, record: Record(), create: true),
       ),
     );
   }
@@ -63,18 +76,40 @@ class _ShellScreenState extends State<ShellScreen> {
     widget.settings.setTheme(dark ? ThemeMode.light : ThemeMode.dark);
   }
 
+  Widget _page(int i, EdgeInsets pad) => _KeepAlive(
+        child: ListenableBuilder(
+          listenable: widget.store,
+          builder: (context, _) => SingleChildScrollView(
+            padding: EdgeInsets.fromLTRB(20, pad.top + 76, 20, pad.bottom + 120),
+            child: switch (i) {
+              0 => RecordTab(store: widget.store, onNewSituation: _newSituation, onOpen: _open),
+              1 => DiaryTab(store: widget.store, onOpen: _open),
+              _ => StatsTab(store: widget.store),
+            },
+          ),
+        ),
+      );
+
   @override
   Widget build(BuildContext context) {
-    final t = Tokens.of(context);
     final dark = Theme.of(context).brightness == Brightness.dark;
+    final pad = MediaQuery.paddingOf(context);
     return Scaffold(
-      body: SafeArea(
-        child: Column(
+      backgroundColor: Colors.transparent,
+      body: Backdrop(
+        child: Stack(
           children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(22, 10, 16, 0),
+            Positioned.fill(
+              child: PageView(
+                controller: _pages,
+                onPageChanged: (i) => setState(() => _tab = i),
+                children: [for (var i = 0; i < _tabs.length; i++) _page(i, pad)],
+              ),
+            ),
+            Positioned(
+              right: 14,
+              top: pad.top + 12,
               child: Row(
-                mainAxisAlignment: MainAxisAlignment.end,
                 children: [
                   RoundIconButton(
                     icon: dark ? Icons.light_mode_outlined : Icons.dark_mode_outlined,
@@ -94,45 +129,23 @@ class _ShellScreenState extends State<ShellScreen> {
                 ],
               ),
             ),
-            Expanded(
-              child: ListenableBuilder(
-                listenable: widget.store,
-                builder: (context, _) => SingleChildScrollView(
-                  padding: const EdgeInsets.fromLTRB(22, 4, 22, 24),
-                  child: switch (_tab) {
-                    0 => RecordTab(
-                        store: widget.store,
-                        onNewSituation: _newSituation,
-                        onNewEmotion: () => startEmotionRecord(context, widget.store),
-                        onOpen: _open,
-                      ),
-                    1 => DiaryTab(store: widget.store, onOpen: _open),
-                    _ => StatsTab(store: widget.store),
-                  },
-                ),
-              ),
-            ),
-            Container(
-              decoration: BoxDecoration(
-                color: t.surf,
-                border: Border(top: BorderSide(color: t.line)),
-              ),
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: pad.bottom + 12,
               child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  for (var i = 0; i < _labels.length; i++)
-                    Expanded(
-                      child: InkWell(
-                        onTap: () => setState(() => _tab = i),
-                        child: Container(
-                          height: 56,
-                          alignment: Alignment.center,
-                          child: Text(
-                            _labels[i],
-                            style: sans(14, w: 700, color: _tab == i ? t.accent : t.muted),
-                          ),
-                        ),
-                      ),
+                  for (var i = 0; i < _tabs.length; i++) ...[
+                    if (i > 0) const SizedBox(width: 18),
+                    GlassCircle(
+                      icon: _tabs[i].$1,
+                      semanticLabel: _tabs[i].$2,
+                      size: 58,
+                      tinted: _tab == i,
+                      onTap: () => _selectTab(i),
                     ),
+                  ],
                 ],
               ),
             ),
@@ -140,5 +153,26 @@ class _ShellScreenState extends State<ShellScreen> {
         ),
       ),
     );
+  }
+}
+
+/// Keeps a tab's state (scroll position, filters) while it is swiped off screen.
+class _KeepAlive extends StatefulWidget {
+  const _KeepAlive({required this.child});
+
+  final Widget child;
+
+  @override
+  State<_KeepAlive> createState() => _KeepAliveState();
+}
+
+class _KeepAliveState extends State<_KeepAlive> with AutomaticKeepAliveClientMixin {
+  @override
+  bool get wantKeepAlive => true;
+
+  @override
+  Widget build(BuildContext context) {
+    super.build(context);
+    return widget.child;
   }
 }

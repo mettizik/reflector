@@ -3,7 +3,9 @@ import 'package:flutter/material.dart';
 import '../data/emotions.dart';
 import '../theme.dart';
 import '../widgets/buttons.dart';
+import '../widgets/glass.dart';
 import '../widgets/quad_picker.dart';
+import 'add_emotion_screen.dart';
 import 'ocean_view.dart';
 
 /// Two-step emotion choice: a rough position on the pleasantness x energy square,
@@ -51,36 +53,37 @@ class _QuadScreenState extends State<_QuadScreen> {
   @override
   Widget build(BuildContext context) {
     final t = Tokens.of(context);
+    final pad = MediaQuery.paddingOf(context);
     return Scaffold(
-      body: SafeArea(
-        child: Column(
+      backgroundColor: Colors.transparent,
+      body: Backdrop(
+        child: Stack(
           children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-              child: Align(
-                alignment: Alignment.centerLeft,
-                child: BackCircle(onTap: () => Navigator.pop(context)),
-              ),
-            ),
-            Expanded(
+            Positioned.fill(
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   Text('Який це стан?', style: serif(28)),
                   const SizedBox(height: 22),
-                  QuadPicker(v: _v, e: _e, onChanged: (v, e) => setState(() {
-                        _v = v;
-                        _e = e;
-                      })),
+                  QuadPicker(
+                    v: _v,
+                    e: _e,
+                    onChanged: (v, e) => setState(() {
+                      _v = v;
+                      _e = e;
+                    }),
+                  ),
                   const SizedBox(height: 18),
                   Text(_state, style: sans(15, color: t.muted)),
                 ],
               ),
             ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(22, 0, 22, 16),
-              child: PrimaryButton(label: 'Далі', onTap: _next),
+            Positioned(
+              left: 14,
+              top: pad.top + 12,
+              child: BackCircle(onTap: () => Navigator.pop(context)),
             ),
+            Positioned(right: 20, bottom: pad.bottom + 22, child: Fab(onTap: _next)),
           ],
         ),
       ),
@@ -101,11 +104,13 @@ class _OceanScreen extends StatelessWidget {
       body: SafeArea(
         bottom: false,
         child: OceanView(
-          hint: 'Торкнися слова, яке підходить. Перетягуй, щоб рухатися.',
           focus: worldPoint(v, e),
           pickedIds: pickedIds,
           onBack: () => Navigator.pop(context),
           onConfirm: (emotion) => Navigator.pop(context, emotion),
+          onAddOwn: () => Navigator.of(context).push<Emotion>(
+            MaterialPageRoute(builder: (_) => const AddEmotionScreen()),
+          ),
         ),
       ),
     );

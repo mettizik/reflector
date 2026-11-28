@@ -1,8 +1,11 @@
+import 'dart:ui' show ImageFilter;
+
 import 'package:flutter/material.dart';
 
 import '../theme.dart';
+import 'glass.dart';
 
-/// Soft borderless text input (multi-line by default).
+/// Translucent glass text input (multi-line by default).
 class SoftField extends StatelessWidget {
   const SoftField({
     super.key,
@@ -27,27 +30,34 @@ class SoftField extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = Tokens.of(context);
     OutlineInputBorder border(Color c, double w) => OutlineInputBorder(
-          borderRadius: BorderRadius.circular(18),
+          borderRadius: BorderRadius.circular(20),
           borderSide: BorderSide(color: c, width: w),
         );
-    return TextFormField(
-      initialValue: initial,
-      onChanged: onChanged,
-      autofocus: autofocus,
-      minLines: minLines,
-      maxLines: maxLines,
-      maxLength: maxLength,
-      style: sans(16, height: 1.45),
-      decoration: InputDecoration(
-        hintText: hint,
-        hintStyle: sans(16, color: t.muted),
-        counterText: '',
-        filled: true,
-        fillColor: t.soft,
-        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-        border: border(Colors.transparent, 0),
-        enabledBorder: border(Colors.transparent, 0),
-        focusedBorder: border(t.accent, 2),
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(20),
+      child: BackdropFilter(
+        filter: ImageFilter.blur(sigmaX: kBlur, sigmaY: kBlur),
+        child: TextFormField(
+          initialValue: initial,
+          onChanged: onChanged,
+          autofocus: autofocus,
+          minLines: minLines,
+          maxLines: maxLines,
+          maxLength: maxLength,
+          cursorColor: t.accent,
+          style: sans(16, height: 1.45, color: t.ink),
+          decoration: InputDecoration(
+            hintText: hint,
+            hintStyle: sans(16, color: t.muted, height: 1.45),
+            counterText: '',
+            filled: true,
+            fillColor: t.fill,
+            contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+            border: border(t.edge, 1),
+            enabledBorder: border(t.edge, 1),
+            focusedBorder: border(t.accent, 1.5),
+          ),
+        ),
       ),
     );
   }

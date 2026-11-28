@@ -11,32 +11,6 @@ import '../widgets/buttons.dart';
 import '../widgets/chips.dart';
 import '../widgets/record_card.dart';
 
-/// Title block at the top of a tab.
-class TabHeader extends StatelessWidget {
-  const TabHeader({super.key, required this.title, this.subtitle});
-
-  final String title;
-  final String? subtitle;
-
-  @override
-  Widget build(BuildContext context) {
-    final t = Tokens.of(context);
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(0, 8, 0, 18),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(title, style: serif(30, height: 1.2)),
-          if (subtitle != null) ...[
-            const SizedBox(height: 8),
-            Text(subtitle!, style: sans(15, color: t.muted, height: 1.45)),
-          ],
-        ],
-      ),
-    );
-  }
-}
-
 class _Empty extends StatelessWidget {
   const _Empty(this.text);
 
@@ -67,13 +41,11 @@ class RecordTab extends StatelessWidget {
     super.key,
     required this.store,
     required this.onNewSituation,
-    required this.onNewEmotion,
     required this.onOpen,
   });
 
   final DiaryStore store;
   final VoidCallback onNewSituation;
-  final VoidCallback onNewEmotion;
   final void Function(Record) onOpen;
 
   @override
@@ -83,16 +55,7 @@ class RecordTab extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const TabHeader(
-          title: 'Що сьогодні відбувалося?',
-          subtitle: 'Можна записати ситуацію з подробицями або лише емоцію.',
-        ),
         PrimaryButton(label: 'Зафіксувати ситуацію', onTap: onNewSituation),
-        const SizedBox(height: 10),
-        SizedBox(
-          width: double.infinity,
-          child: GhostButton(label: 'Зафіксувати емоцію', onTap: onNewEmotion),
-        ),
         const SizedBox(height: 22),
         if (today.isEmpty)
           const _Empty('Сьогодні ще нічого не записано.')
@@ -128,7 +91,6 @@ class DiaryTab extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const TabHeader(title: 'Щоденник', subtitle: 'Усі ситуації за днями.'),
         if (items.isEmpty) const _Empty('Тут з’являться твої ситуації.') else ...items,
       ],
     );
@@ -157,7 +119,6 @@ class _StatsTabState extends State<StatsTab> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const TabHeader(title: 'Статистика'),
         Wrap(
           spacing: 8,
           children: [
@@ -216,7 +177,11 @@ class _StatCard extends StatelessWidget {
     final t = Tokens.of(context);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-      decoration: BoxDecoration(color: t.surf, borderRadius: BorderRadius.circular(18)),
+      decoration: BoxDecoration(
+        color: t.fill,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: t.edge),
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisAlignment: MainAxisAlignment.center,
