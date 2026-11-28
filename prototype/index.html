@@ -14,21 +14,21 @@
   box-sizing:border-box;
   padding-top:env(safe-area-inset-top,0px);
   padding-bottom:env(safe-area-inset-bottom,0px);
-  --soft:#EEECF9; --tb-l:.95; --tb-c:.045; --tf-l:.36; --tf-c:.11; --tn-l:.86; --tn-c:.07; --ts-l:.87; --ts-c:.10; --bar-l:.54; --bar-c:.19; --ring:rgba(31,33,66,.32);
+  --soft:#EEECF9; --tb-l:.95; --tb-c:.045; --tf-l:.36; --tf-c:.11; --tn-l:.86; --tn-c:.07; --ts-l:.87; --ts-c:.10; --bar-l:.54; --bar-c:.19; --ring:rgba(31,33,66,.32); --np:58%; --ca:.16; --cb:.30; --aura:.42;
   color-scheme:light;
 }
 @media (prefers-color-scheme: dark){
   :root:not([data-theme="light"]){
     --bg:#181A2E; --surf:#25284A; --ink:#F0F1FC; --muted:#A3A7C9; --line:#363A64;
     --accent:#CFD3FF; --onaccent:#181A2E; --shadow:rgba(0,0,0,.5); --halo:.22;
-    --soft:#2D3158; --tb-l:.30; --tb-c:.06; --tf-l:.90; --tf-c:.08; --tn-l:.46; --tn-c:.09; --ts-l:.39; --ts-c:.10; --bar-l:.76; --bar-c:.15; --ring:rgba(255,255,255,.42);
+    --soft:#2D3158; --tb-l:.30; --tb-c:.06; --tf-l:.90; --tf-c:.08; --tn-l:.46; --tn-c:.09; --ts-l:.39; --ts-c:.10; --bar-l:.76; --bar-c:.15; --ring:rgba(255,255,255,.42); --np:80%; --ca:.13; --cb:.30; --aura:.55;
     color-scheme:dark;
   }
 }
 :root[data-theme="dark"]{
   --bg:#181A2E; --surf:#25284A; --ink:#F0F1FC; --muted:#A3A7C9; --line:#363A64;
   --accent:#CFD3FF; --onaccent:#181A2E; --shadow:rgba(0,0,0,.5); --halo:.22;
-  --soft:#2D3158; --tb-l:.30; --tb-c:.06; --tf-l:.90; --tf-c:.08; --tn-l:.46; --tn-c:.09; --ts-l:.39; --ts-c:.10; --bar-l:.76; --ring:rgba(255,255,255,.42);
+  --soft:#2D3158; --tb-l:.30; --tb-c:.06; --tf-l:.90; --tf-c:.08; --tn-l:.46; --tn-c:.09; --ts-l:.39; --ts-c:.10; --bar-l:.76; --ring:rgba(255,255,255,.42); --np:80%; --ca:.13; --cb:.30; --aura:.55;
   color-scheme:dark;
 }
 *{scrollbar-width:none}
@@ -179,6 +179,45 @@ textarea{width:100%;min-height:120px;border-radius:22px;border:1.5px solid var(-
 .opt.t.on{background:oklch(var(--tb-l) var(--tb-c) var(--h,250));border-color:oklch(var(--tf-l) var(--tf-c) var(--h,250));box-shadow:none}
 .mod.t{border-left:6px solid oklch(var(--tf-l) var(--tf-c) var(--h,250))}
 .card{border-left:6px solid var(--strip,var(--line))}
+
+/* emotion cards */
+.card.ecard{display:flex;align-items:center;gap:12px;border:0;border-radius:34px;padding:20px 14px 20px 24px;min-height:116px;margin:0 0 12px;
+  background:linear-gradient(105deg,color-mix(in srgb,var(--c1) calc(var(--ca)*100%),var(--bg)),color-mix(in srgb,var(--c2) calc(var(--cb)*100%),var(--bg)))}
+.ecard .ebody{flex:1;min-width:0}
+.ecard .enames{font-weight:700;font-size:17px;line-height:1.3}
+.ecard .enames span{color:color-mix(in srgb,var(--nc) var(--np),var(--ink))}
+.ecard .enames s{text-decoration:none;color:var(--muted);font-weight:600}
+.ecard .ct{margin-top:3px;font-size:15px}
+.ecard .etags{margin-top:3px;font-size:14px;color:var(--muted);line-height:1.4}
+.ecard .badges{margin-top:8px}
+.ecard .badge{background:color-mix(in srgb,var(--ink) 9%,transparent);color:var(--ink)}
+.ecard .cm-time{text-align:left;margin-top:6px;opacity:.85}
+.ecard .eicon{flex:none;width:88px;height:88px;display:grid;place-items:center}
+.ecard .eicon svg{width:88px;height:88px}
+
+/* aura behind the context screen */
+.aura{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:0}
+.aura i{position:absolute;width:110%;aspect-ratio:1;border-radius:50%;background:var(--c);opacity:var(--aura);filter:blur(64px);will-change:transform}
+.aura i:nth-child(1){left:-25%;top:-10%;animation:drift1 17s ease-in-out infinite alternate}
+.aura i:nth-child(2){left:20%;top:30%;animation:drift2 23s ease-in-out infinite alternate}
+.aura i:nth-child(3){left:-30%;top:60%;animation:drift3 29s ease-in-out infinite alternate}
+@keyframes drift1{from{transform:translate(0,0) scale(1)}to{transform:translate(18%,22%) scale(1.15)}}
+@keyframes drift2{from{transform:translate(0,0) scale(1.1)}to{transform:translate(-22%,-18%) scale(.9)}}
+@keyframes drift3{from{transform:translate(0,0) scale(.9)}to{transform:translate(26%,-20%) scale(1.12)}}
+@media (prefers-reduced-motion: reduce){.aura i{animation:none}}
+#s-attr>.bar,#s-attr>.c-body,#s-attr>.foot{position:relative;z-index:1}
+
+/* custom emotion */
+.word.custom .disc{outline:2px dashed color-mix(in srgb,var(--ink) 35%,transparent);outline-offset:-5px}
+.cu-body{flex:1;overflow:auto;padding:6px 20px 8px}
+.cu-name{width:100%;box-sizing:border-box;border:0;border-bottom:1.5px solid var(--line);background:transparent;color:var(--ink);padding:10px 0;font:500 34px "Literata",Georgia,serif;outline:none}
+.cu-desc{width:100%;box-sizing:border-box;border:0;border-bottom:1.5px solid var(--line);background:transparent;color:var(--ink);padding:14px 0;font:500 16px "Manrope",sans-serif;outline:none}
+.cu-name:focus,.cu-desc:focus{border-bottom-color:var(--accent)}
+.cu-lab{color:var(--muted);font-size:14px;margin:18px 0 12px}
+.cu-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.cu-q{aspect-ratio:1;border-radius:50%;border:1.5px solid var(--qc);background:transparent;color:color-mix(in srgb,var(--qc) var(--np),var(--ink));
+  font-weight:700;font-size:15px;line-height:1.3;cursor:pointer;display:grid;place-items:center;padding:0 14%}
+.cu-q.on{background:var(--qc);border-color:var(--qc);color:var(--qt)}
 .stub{color:var(--muted);line-height:1.5;padding:8px 24px}
 .sec{font-size:14px;font-weight:600;color:var(--muted);margin:26px 0 10px}
 .mod{box-sizing:border-box;display:block;width:100%;text-align:left;border:1.5px solid var(--line);background:var(--surf);border-radius:22px;padding:14px 16px;margin:0 0 10px}
@@ -338,6 +377,7 @@ input.line{width:100%;box-sizing:border-box;height:46px;border-radius:23px;borde
         <button id="zin" aria-label="Наблизити">+</button>
         <button id="zout" aria-label="Віддалити">−</button>
         <button id="zall" class="all" aria-label="Показати все">усе</button>
+        <button id="zadd" class="all" aria-label="Додати свою емоцію">своя</button>
       </div>
     </div>
     <div class="sheet" id="sheet">
@@ -350,6 +390,22 @@ input.line{width:100%;box-sizing:border-box;height:46px;border-radius:23px;borde
         <button class="btn primary" id="sh-yes">Так, це воно</button>
       </div>
     </div>
+  </section>
+
+  <!-- Custom emotion -->
+  <section class="screen" id="s-custom">
+    <div class="bar">
+      <button class="back" data-back aria-label="Назад"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <h2 class="bt">Додати емоцію</h2>
+    </div>
+    <div class="cu-body">
+      <input class="cu-name" id="cu-name" type="text" maxlength="24" placeholder="Назва" autocomplete="off">
+      <input class="cu-desc" id="cu-desc" type="text" maxlength="140" placeholder="Опиши це відчуття (необов’язково)" autocomplete="off">
+      <div class="cu-lab">Обери квадрант</div>
+      <div class="cu-grid" id="cu-grid"></div>
+      <p class="hint" id="cu-err" style="margin:14px 0 0;min-height:19px"></p>
+    </div>
+    <div class="foot"><button class="btn primary" id="cu-add">Додати</button></div>
   </section>
 
   <nav class="tabs" id="tabs">
@@ -422,8 +478,10 @@ function tint(el,hue){el.classList.add("tint");el.style.setProperty("--h",hue);r
 function tChip(el,hue){el.classList.add("t");el.style.setProperty("--h",hue);return el}
 function wordOf(name){return WORDS.filter(function(x){return x.name===name})[0]}
 
-var WORDS=RAW.map(function(r,i){
-  return {i:i,id:r[0],name:r[1],v:r[2],e:r[3],def:r[4],
+var CUSTOM_KEY="emo-proto-custom-v1",CUSTOM=[];
+try{CUSTOM=JSON.parse(localStorage.getItem(CUSTOM_KEY)||"[]")||[]}catch(err){CUSTOM=[]}
+var WORDS=RAW.concat(CUSTOM.map(function(c){return [c.id,c.name,c.v,c.e,c.def||""]})).map(function(r,i){
+  return {i:i,id:r[0],name:r[1],v:r[2],e:r[3],def:r[4],custom:i>=RAW.length,
     bx:M+(posV(r[2])+1)/2*(W-2*M), by:M+(1-r[3])/2*(W-2*M), x:0, y:0, col:rgb(r[2],r[3]), kind:kindOf(r[2],r[3])};
 });
 (function relax(){
@@ -557,22 +615,26 @@ var FMT_D=new Intl.DateTimeFormat("uk-UA",{weekday:"long",day:"numeric",month:"l
 function isToday(ts){return new Date(ts).toDateString()===new Date().toDateString()}
 function card(c,withDay){
   var b=h("button","card");
-  if(c.kind==="emo"){
-    c.emo.forEach(function(e){
-      var w=wordOf(e.name),row=h("div","emo-line");
-      if(w){var sp=h("span");sp.innerHTML=shapeSVG(w,48);row.appendChild(sp.firstChild)}
-      row.appendChild(h("span","emo-name",e.name));b.appendChild(row);
-    });
-  }else b.appendChild(h("div","ct",c.title));
-  var bd=h("div","badges");
+  var ws=c.emo.map(function(e){return wordOf(e.name)}).filter(Boolean),rich=ws.length>0;
+  var body=rich?h("div","ebody"):b;
   function badge(text,hue,cls){var el=h("span","badge"+(cls?" "+cls:""));el.textContent=text;return tint(el,hue)}
+  if(rich){
+    var names=h("div","enames");
+    ws.forEach(function(w,i){
+      if(i)names.appendChild(h("s",null," & "));
+      var sp=h("span",null,w.name);sp.style.setProperty("--nc",css(w.col));names.appendChild(sp);
+    });
+    body.appendChild(names);
+    if(c.kind!=="emo")body.appendChild(h("div","ct",c.title));
+    if((c.tags||[]).length)body.appendChild(h("div","etags",c.tags.map(function(t){return "#"+t}).join(" • ")));
+  }else{
+    body.appendChild(h("div","ct",c.title));
+    var tg=h("div","badges");
+    (c.tags||[]).forEach(function(t){tg.appendChild(badge("#"+t,tagHue(t),"tag"))});
+    if(tg.childNodes.length)body.appendChild(tg);
+  }
+  var bd=h("div","badges");
   if(c.work)bd.appendChild(badge("★ Пропрацювати",70));
-  (c.tags||[]).forEach(function(t){bd.appendChild(badge("#"+t,tagHue(t),"tag"))});
-  if(c.kind!=="emo")c.emo.forEach(function(e){
-    var w=wordOf(e.name),el=h("span","badge");
-    if(w){var d=h("i","dot");d.style.background=css(w.col);el.appendChild(d)}
-    el.appendChild(h("span",null,e.name));bd.appendChild(tint(el,w?emoHue(w.v,w.e):350));
-  });
   MODULES.forEach(function(m2){
     var v=c.mods[m2.k];
     if(!m2.parts||!v)return;
@@ -580,10 +642,14 @@ function card(c,withDay){
     var st=v.self&&v.self.state;
     bd.appendChild(st?badge(st,egoHue(st)):badge(m2.t,m2.h));
   });
-  var first=c.emo[0]&&wordOf(c.emo[0].name);
-  if(first)b.style.setProperty("--strip",css(first.col));
-  if(bd.childNodes.length)b.appendChild(bd);
-  b.appendChild(h("div","cm cm-time",(withDay?FMT_D.format(new Date(c.ts))+", ":"")+FMT_T.format(new Date(c.ts))));
+  if(bd.childNodes.length)body.appendChild(bd);
+  body.appendChild(h("div","cm cm-time",(withDay?FMT_D.format(new Date(c.ts))+", ":"")+FMT_T.format(new Date(c.ts))));
+  if(rich){
+    b.classList.add("ecard");
+    b.style.setProperty("--c1",css(ws[0].col));b.style.setProperty("--c2",css((ws[1]||ws[0]).col));
+    b.appendChild(body);
+    var ic=h("div","eicon");ic.innerHTML=shapeSVG(ws[0],88);b.appendChild(ic);
+  }else if(c.emo[0]===undefined){b.style.setProperty("--strip","var(--line)")}
   b.addEventListener("click",function(){if(c.kind==="emo"){S.cur=c;openAttr()}else openSit(c)});
   return b;
 }
@@ -956,6 +1022,16 @@ $("#mod-save").addEventListener("click",function(){
 });
 $("#mod-clear").addEventListener("click",function(){delete S.cur.mods[S.mod.k];renderMods();go("sit")});
 
+/* Slowly drifting blurred colour field behind a screen, tinted by the chosen emotions. */
+function setAura(screen,emos){
+  var old=screen.querySelector(".aura");if(old)old.remove();
+  var ws=emos.map(function(e){return wordOf(e.name)}).filter(Boolean);
+  if(!ws.length)return;
+  var a=h("div","aura");a.setAttribute("aria-hidden","true");
+  [0,1,2].forEach(function(i){var d=h("i"),w=ws[i%ws.length];d.style.setProperty("--c",css(w.col));a.appendChild(d)});
+  screen.insertBefore(a,screen.firstChild);
+}
+
 /* ---------- Attributes (time, activity, company, place) ---------- */
 function openAttr(){
   var c=S.cur,body=$("#attrbody");body.textContent="";
@@ -971,6 +1047,7 @@ function openAttr(){
       ea.addEventListener("click",function(){pickEmotion("emo")});es.appendChild(ea);
     }
   }
+  setAura($("#s-attr"),c.emo);
   body.appendChild(h("p","c-s","Деталі необов’язкові."));
   var tr=h("div","time-row"),lb=h("label",null,"Коли це було?"),ti=document.createElement("input");
   ti.type="time";ti.id="tin";lb.htmlFor="tin";ti.value=hhmm(c.ts);
@@ -1027,9 +1104,9 @@ sq.addEventListener("pointercancel",function(){dragQ=false});
 var ocean=$("#ocean"),world=$("#world"),mini=$("#mini");
 var STRETCH=0.75, MINI=56, SIDE=64;
 var O={s:0.9,tx:0,ty:0,cw:0,ch:0,top:0,aw:0,ah:0,min:0.15,ww:W,wh:W,sx:1,sy:1},miniRect=null;
-WORDS.forEach(function(w){
+function makeWord(w){
   var el=h("div","word");el.tabIndex=0;el.setAttribute("role","button");el.setAttribute("aria-label",w.name);
-  el.dataset.i=w.i;
+  el.dataset.i=w.i;if(w.custom)el.classList.add("custom");
   var halo=h("div","halo");halo.style.background=css(w.col);
   halo.style.transform="rotate("+(-24+(w.i%6)*10)+"deg)";
   var disc=h("div","disc"),sp=h("span",null,w.name);
@@ -1039,7 +1116,8 @@ WORDS.forEach(function(w){
   w.el=el;w.sp=sp;
   var dot=h("i");dot.style.background=css(w.col);dot.style.left=(w.bx/W*100)+"%";dot.style.top=(w.by/W*100)+"%";mini.appendChild(dot);
   el.addEventListener("keydown",function(ev){if(ev.key==="Enter"||ev.key===" "){ev.preventDefault();selectWord(w)}});
-});
+}
+WORDS.forEach(makeWord);
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(function(){WORDS.forEach(function(w){w.sp.style.fontSize=fitFont(w.name)+"px"})});
 miniRect=h("b");mini.appendChild(miniRect);
 
@@ -1137,6 +1215,59 @@ function openOcean(){
   });
 }
 
+
+/* ---------- Custom emotions ---------- */
+var QUADS=[
+  {t:"Багато енергії, неприємно",v:-1,e:1},{t:"Багато енергії, приємно",v:1,e:1},
+  {t:"Мало енергії, неприємно",v:-1,e:-1},{t:"Мало енергії, приємно",v:1,e:-1}
+];
+var cuQuad=null;
+function hashOf(str){var x=0,i;for(i=0;i<str.length;i++)x=(x*31+str.charCodeAt(i))>>>0;return x}
+function drawQuads(){
+  var g=$("#cu-grid");g.textContent="";
+  QUADS.forEach(function(q){
+    var col=rgb(q.v*0.6,q.e*0.6),b=h("button","cu-q"+(cuQuad===q?" on":""),q.t);
+    b.style.setProperty("--qc",css(col));b.style.setProperty("--qt",textOn(col));
+    b.addEventListener("click",function(){cuQuad=q;drawQuads()});g.appendChild(b);
+  });
+}
+function openCustom(){
+  $("#cu-name").value="";$("#cu-desc").value="";$("#cu-err").textContent="";cuQuad=null;drawQuads();go("custom");
+}
+/* Places the new word in its quadrant and pushes it away from neighbours. */
+function placeCustom(w){
+  var lo=M-50,hi=W-M+50,it,i,o,dx,dy,d;
+  w.bx=M+(posV(w.v)+1)/2*(W-2*M);w.by=M+(1-w.e)/2*(W-2*M);
+  for(it=0;it<200;it++){
+    var moved=false;
+    for(i=0;i<WORDS.length;i++){
+      o=WORDS[i];dx=w.bx-o.bx;dy=w.by-o.by;d=Math.sqrt(dx*dx+dy*dy);
+      if(d<126){if(d<0.001){dx=1;dy=0;d=1}w.bx+=dx/d*(126-d);w.by+=dy/d*(126-d);moved=true}
+    }
+    w.bx=Math.min(hi,Math.max(lo,w.bx));w.by=Math.min(hi,Math.max(lo,w.by));
+    if(!moved)break;
+  }
+}
+function addCustom(name,def,q){
+  var hv=hashOf(name),v=q.v*(0.25+(hv%100)/100*0.55),e=q.e*(0.25+((hv>>>7)%100)/100*0.55);
+  var c={id:"c"+Date.now(),name:name,def:def,v:v,e:e};
+  CUSTOM.push(c);try{localStorage.setItem(CUSTOM_KEY,JSON.stringify(CUSTOM))}catch(err){}
+  var w={i:WORDS.length,id:c.id,name:name,v:v,e:e,def:def,bx:0,by:0,x:0,y:0,col:rgb(v,e),kind:kindOf(v,e),custom:true};
+  placeCustom(w);WORDS.push(w);makeWord(w);
+  w.sp.style.fontSize=fitFont(name)+"px";
+  return w;
+}
+$("#zadd").addEventListener("click",openCustom);
+$("#cu-add").addEventListener("click",function(){
+  var name=$("#cu-name").value.trim().replace(/\s+/g," "),err=$("#cu-err");
+  if(!name){err.textContent="Введи назву.";return}
+  if(!cuQuad){err.textContent="Обери квадрант.";return}
+  if(WORDS.some(function(x){return x.name.toLowerCase()===name.toLowerCase()})){err.textContent="Така емоція вже є.";return}
+  var w=addCustom(name,$("#cu-desc").value.trim(),cuQuad);
+  closeSheet();go("ocean");
+  requestAnimationFrame(function(){measure();centerOn(w.x,w.y,1);selectWord(w)});
+});
+
 /* ---------- Selection sheet ---------- */
 function selectWord(w){
   if(w.el.classList.contains("picked"))return;
@@ -1186,6 +1317,7 @@ document.querySelectorAll("[data-back]").forEach(function(b){
       else go("sit");
     }
     else if(cur==="s-ocean"){closeSheet();go("quad")}
+    else if(cur==="s-custom")go("ocean");
     else if(cur==="s-mod")modBack();
     else if(cur==="s-attr"){if(S.cur.kind==="emo")finishSit();else go("sit")}
     else if(cur==="s-sit")finishSit();
