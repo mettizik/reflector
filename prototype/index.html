@@ -97,13 +97,15 @@ button:focus-visible,.word:focus-visible,input:focus-visible,textarea:focus-visi
 #field{position:absolute;left:-50%;top:-50%;width:200%;height:200%;background-size:100% 100%;opacity:.17;pointer-events:none}
 .word{position:absolute;width:104px;height:104px;cursor:pointer}
 .halo{position:absolute;left:50%;top:50%;width:152px;height:124px;margin:-62px 0 0 -76px;border-radius:50%;
-  opacity:var(--halo);pointer-events:none;transition:opacity .6s ease}
+  opacity:var(--halo);pointer-events:none;transition:opacity .6s ease,scale .5s ease}
 .word:hover .halo,.word:focus-visible .halo{opacity:.9}
 .disc{position:absolute;inset:0;border-radius:50%;display:grid;place-items:center;text-align:center;
   font-weight:700;letter-spacing:.1px;padding:0 4px;box-sizing:border-box;transition:opacity .2s ease}
 .disc span{display:block;max-width:100%;word-break:keep-all;overflow-wrap:normal;hyphens:none}
-.word.sel .disc{box-shadow:0 0 0 4px var(--bg),0 0 0 7px var(--accent)}
-.word.picked .disc{box-shadow:0 0 0 4px var(--bg),0 0 0 6px var(--muted);opacity:.55}
+.word.sel{z-index:2}
+.word.sel .halo{opacity:1;scale:1.4}
+.word.sel .disc{filter:brightness(1.1) saturate(1.1)}
+.word.picked .disc{opacity:.45}
 #ocean.far .disc span{opacity:0}
 .disc span{transition:opacity .2s ease}
 .ctl{position:absolute;right:12px;top:146px;display:flex;flex-direction:column;gap:8px;z-index:5}
@@ -360,6 +362,29 @@ textarea:focus,input.line:focus,.own-in input:focus{border-color:var(--accent);o
   -webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);font-size:14px;line-height:1.5;color:var(--ink)}
 .mod .mt-row{align-items:center}
 .mod .mt-row .qbtn{margin-left:10px}
+
+/* highlight wave across the words */
+@keyframes waveHalo{0%{opacity:var(--halo)}35%{opacity:.9}100%{opacity:var(--halo)}}
+.word.wave .halo{animation:waveHalo 600ms ease-in-out var(--wd,0ms) 1 both}
+@keyframes waveBob{0%{translate:0 0}30%{translate:var(--bx,0px) var(--by,-6px)}65%{translate:calc(var(--bx,0px)*-.45) calc(var(--by,-6px)*-.45)}100%{translate:0 0}}
+.word.wave{animation:waveBob 1100ms ease-in-out var(--wd,0ms) 1 both}
+@media (prefers-reduced-motion: reduce){.word.wave,.word.wave .halo{animation:none}}
+.word{-webkit-tap-highlight-color:transparent;outline:none}
+.word:focus,.word:focus-visible{outline:none}
+
+/* ---------- Opaque pastel chips (no stacking of translucent layers) ---------- */
+.chip.t,.pill.tint{background:linear-gradient(135deg,oklch(var(--tb-l) var(--tb-c) var(--h,250)),oklch(var(--ts-l) var(--ts-c) var(--h,250)));
+  color:oklch(var(--tf-l) var(--tf-c) var(--h,250));border:1px solid transparent;-webkit-backdrop-filter:none;backdrop-filter:none}
+.chip.t.on{background:linear-gradient(135deg,oklch(var(--ts-l) var(--ts-c) var(--h,250)),oklch(calc(var(--ts-l) - .06) calc(var(--ts-c) + .04) var(--h,250)));
+  color:oklch(var(--tf-l) var(--tf-c) var(--h,250));border:1px solid oklch(var(--tf-l) var(--tf-c) var(--h,250))}
+.chip:not(.t):not(.on),.pill:not(.tint){background:linear-gradient(135deg,var(--soft),color-mix(in srgb,var(--soft) 80%,var(--ink)));
+  color:var(--ink);border:1px solid var(--edge);-webkit-backdrop-filter:none;backdrop-filter:none}
+.pill.tint button{color:inherit}
+
+/* lighter, more transparent tinted cards */
+.mod.t{background:linear-gradient(105deg,color-mix(in srgb,oklch(var(--tb-l) var(--tb-c) var(--h,250)) 38%,transparent),color-mix(in srgb,oklch(var(--ts-l) var(--ts-c) var(--h,250)) 50%,transparent))}
+.opt.t{background:color-mix(in srgb,oklch(var(--tb-l) var(--tb-c) var(--h,250)) 45%,transparent)}
+.opt.t.on{background:color-mix(in srgb,oklch(var(--ts-l) var(--ts-c) var(--h,250)) 60%,transparent)}
 </style>
 </head>
 <body>
@@ -437,7 +462,7 @@ textarea:focus,input.line:focus,.own-in input:focus{border-color:var(--accent);o
   <section class="screen" id="s-ocean">
     <div class="bar">
       <button class="back" data-back aria-label="Назад"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
-      <div class="hint" id="ohint">Торкнися слова, яке підходить. Перетягуй, щоб рухатися.</div>
+      
     </div>
     <div id="ocean">
       <div id="world"><div id="field"></div></div>
@@ -1306,16 +1331,39 @@ $("#zall").addEventListener("click",function(){
 });
 
 function centerOn(x,y,s){O.s=s;O.tx=O.cw/2-x*s;O.ty=O.ch/2-y*s;apply()}
+
+/* A highlight wave crosses the words in a random direction, starting at the viewport edge. */
+var WAVE_MS=950,WAVE_ANIM=1100,waveTimer=0,WAVE_PUSH=7,WAVE_LIFT=6;
+function playWave(){
+  if(reduceMotion)return;
+  var th=Math.random()*Math.PI*2,dx=Math.cos(th),dy=Math.sin(th);
+  var all=WORDS.map(function(w){
+    var sx=w.x*O.s+O.tx,sy=w.y*O.s+O.ty;
+    return {w:w,t:sx*dx+sy*dy,vis:sx>-60&&sx<O.cw+60&&sy>-60&&sy<O.ch+60};
+  });
+  var ts=all.filter(function(a){return a.vis}).map(function(a){return a.t});
+  if(!ts.length)return;
+  var tmin=Math.min.apply(null,ts),span=Math.max(1,Math.max.apply(null,ts)-tmin);
+  world.style.setProperty("--bx",(dx*WAVE_PUSH)+"px");world.style.setProperty("--by",(dy*WAVE_PUSH-WAVE_LIFT)+"px");
+  WORDS.forEach(function(w){w.el.classList.remove("wave")});
+  void world.offsetWidth;
+  all.forEach(function(a){
+    a.w.el.style.setProperty("--wd",Math.min(1400,Math.max(0,(a.t-tmin)/span)*WAVE_MS)+"ms");
+    a.w.el.classList.add("wave");
+  });
+  clearTimeout(waveTimer);
+  waveTimer=setTimeout(function(){WORDS.forEach(function(w){w.el.classList.remove("wave")})},1400+WAVE_ANIM+100);
+}
 function openOcean(){
   S.cand=null;closeSheet();
   var used=S.cur?S.cur.emo.map(function(e){return e.name}):[];
   WORDS.forEach(function(w){w.el.classList.remove("sel","picked");if(used.indexOf(w.name)>=0)w.el.classList.add("picked")});
-  $("#ohint").textContent="Торкнися слова, яке підходить. Перетягуй, щоб рухатися.";
   go("ocean");
   requestAnimationFrame(function(){
     measure();
     var x=(M+(posV(S.v)+1)/2*(W-2*M))*O.sx,y=(M+(1-S.e)/2*(W-2*M))*O.sy;
     centerOn(x,y,0.9);
+    playWave();
   });
 }
 
