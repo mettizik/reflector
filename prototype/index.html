@@ -14,21 +14,21 @@
   box-sizing:border-box;
   padding-top:env(safe-area-inset-top,0px);
   padding-bottom:env(safe-area-inset-bottom,0px);
-  --soft:#EEECF9; --tb-l:.95; --tb-c:.045; --tf-l:.36; --tf-c:.11; --tn-l:.86; --tn-c:.07; --ts-l:.87; --ts-c:.10; --bar-l:.54; --bar-c:.19; --ring:rgba(31,33,66,.32); --np:58%; --ca:.16; --cb:.30; --aura:.42;
+  --soft:#EEECF9; --tb-l:.95; --tb-c:.045; --tf-l:.36; --tf-c:.11; --tn-l:.86; --tn-c:.07; --ts-l:.87; --ts-c:.10; --bar-l:.54; --bar-c:.19; --ring:rgba(31,33,66,.32); --np:58%; --ca:.16; --cb:.30; --aura:.30;
   color-scheme:light;
 }
 @media (prefers-color-scheme: dark){
   :root:not([data-theme="light"]){
     --bg:#181A2E; --surf:#25284A; --ink:#F0F1FC; --muted:#A3A7C9; --line:#363A64;
     --accent:#CFD3FF; --onaccent:#181A2E; --shadow:rgba(0,0,0,.5); --halo:.22;
-    --soft:#2D3158; --tb-l:.30; --tb-c:.06; --tf-l:.90; --tf-c:.08; --tn-l:.46; --tn-c:.09; --ts-l:.39; --ts-c:.10; --bar-l:.76; --bar-c:.15; --ring:rgba(255,255,255,.42); --np:80%; --ca:.13; --cb:.30; --aura:.55;
+    --soft:#2D3158; --tb-l:.30; --tb-c:.06; --tf-l:.90; --tf-c:.08; --tn-l:.46; --tn-c:.09; --ts-l:.39; --ts-c:.10; --bar-l:.76; --bar-c:.15; --ring:rgba(255,255,255,.42); --np:80%; --ca:.13; --cb:.30; --aura:.26;
     color-scheme:dark;
   }
 }
 :root[data-theme="dark"]{
   --bg:#181A2E; --surf:#25284A; --ink:#F0F1FC; --muted:#A3A7C9; --line:#363A64;
   --accent:#CFD3FF; --onaccent:#181A2E; --shadow:rgba(0,0,0,.5); --halo:.22;
-  --soft:#2D3158; --tb-l:.30; --tb-c:.06; --tf-l:.90; --tf-c:.08; --tn-l:.46; --tn-c:.09; --ts-l:.39; --ts-c:.10; --bar-l:.76; --ring:rgba(255,255,255,.42); --np:80%; --ca:.13; --cb:.30; --aura:.55;
+  --soft:#2D3158; --tb-l:.30; --tb-c:.06; --tf-l:.90; --tf-c:.08; --tn-l:.46; --tn-c:.09; --ts-l:.39; --ts-c:.10; --bar-l:.76; --ring:rgba(255,255,255,.42); --np:80%; --ca:.13; --cb:.30; --aura:.26;
   color-scheme:dark;
 }
 *{scrollbar-width:none}
@@ -175,10 +175,12 @@ textarea{width:100%;min-height:120px;border-radius:22px;border:1.5px solid var(-
 .chip.t{background:oklch(var(--tb-l) var(--tb-c) var(--h,250));color:var(--ink)}
 .chip.t.on{background:oklch(var(--ts-l) var(--ts-c) var(--h,250));color:oklch(var(--tf-l) var(--tf-c) var(--h,250))}
 .chip.t.on::before{content:"\2713\00a0"}
-.opt.t{border-left:6px solid oklch(var(--tf-l) var(--tf-c) var(--h,250))}
-.opt.t.on{background:oklch(var(--tb-l) var(--tb-c) var(--h,250));border-color:oklch(var(--tf-l) var(--tf-c) var(--h,250));box-shadow:none}
-.mod.t{border-left:6px solid oklch(var(--tf-l) var(--tf-c) var(--h,250))}
-.card{border-left:6px solid var(--strip,var(--line))}
+.opt.t{border:0;border-radius:22px;background:oklch(var(--tb-l) var(--tb-c) var(--h,250))}
+.opt.t .on-t{color:oklch(var(--tf-l) var(--tf-c) var(--h,250))}
+.opt.t.on{background:linear-gradient(105deg,oklch(var(--tb-l) var(--tb-c) var(--h,250)),oklch(var(--ts-l) var(--ts-c) var(--h,250)));box-shadow:inset 0 0 0 2px oklch(var(--tf-l) var(--tf-c) var(--h,250))}
+.mod.t{border:0;border-radius:30px;padding:18px 20px;background:linear-gradient(105deg,oklch(var(--tb-l) var(--tb-c) var(--h,250)),oklch(var(--ts-l) var(--ts-c) var(--h,250)))}
+.mod.t .mt{color:oklch(var(--tf-l) var(--tf-c) var(--h,250))}
+.mod.t .edit-tag{color:oklch(var(--tf-l) var(--tf-c) var(--h,250))}
 
 /* emotion cards */
 .card.ecard{display:flex;align-items:center;gap:12px;border:0;border-radius:34px;padding:20px 14px 20px 24px;min-height:116px;margin:0 0 12px;
@@ -197,7 +199,7 @@ textarea{width:100%;min-height:120px;border-radius:22px;border:1.5px solid var(-
 
 /* aura behind the context screen */
 .aura{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:0}
-.aura i{position:absolute;width:110%;aspect-ratio:1;border-radius:50%;background:var(--c);opacity:var(--aura);filter:blur(64px);will-change:transform}
+.aura i{position:absolute;width:110%;aspect-ratio:1;border-radius:50%;background:color-mix(in srgb,var(--c) 60%,var(--bg));opacity:var(--aura);filter:blur(72px);will-change:transform}
 .aura i:nth-child(1){left:-25%;top:-10%;animation:drift1 17s ease-in-out infinite alternate}
 .aura i:nth-child(2){left:20%;top:30%;animation:drift2 23s ease-in-out infinite alternate}
 .aura i:nth-child(3){left:-30%;top:60%;animation:drift3 29s ease-in-out infinite alternate}
@@ -206,6 +208,21 @@ textarea{width:100%;min-height:120px;border-radius:22px;border:1.5px solid var(-
 @keyframes drift3{from{transform:translate(0,0) scale(.9)}to{transform:translate(26%,-20%) scale(1.12)}}
 @media (prefers-reduced-motion: reduce){.aura i{animation:none}}
 #s-attr>.bar,#s-attr>.c-body,#s-attr>.foot{position:relative;z-index:1}
+
+/* translucent controls and the floating next button */
+.chip{background:color-mix(in srgb,var(--ink) 8%,transparent)}
+.chip.t{background:color-mix(in srgb,oklch(var(--tf-l) var(--tf-c) var(--h,250)) 16%,transparent);color:var(--ink)}
+.chip.t.on{background:color-mix(in srgb,oklch(var(--tf-l) var(--tf-c) var(--h,250)) 36%,transparent);color:var(--ink)}
+.chip.own,.pill.add{background:color-mix(in srgb,var(--ink) 8%,transparent);box-shadow:none;border:0;color:var(--ink)}
+.pill{background:color-mix(in srgb,var(--ink) 8%,transparent);border:0}
+.pill.tint{background:color-mix(in srgb,oklch(var(--tf-l) var(--tf-c) var(--h,250)) 16%,transparent);color:var(--ink)}
+.tagpanel{background:color-mix(in srgb,var(--ink) 6%,transparent);border:0}
+.btn.ghost{background:color-mix(in srgb,var(--ink) 8%,transparent);border:0}
+.back{background:color-mix(in srgb,var(--ink) 8%,transparent);border:0}
+.foot{position:relative}
+.foot:has(.fab){padding-bottom:98px}
+.btn.fab{position:absolute;right:20px;bottom:22px;width:68px;height:68px;padding:0;border-radius:50%;display:grid;place-items:center;box-shadow:0 6px 20px var(--shadow)}
+.btn.fab svg{width:26px;height:26px;stroke:currentColor;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 
 /* custom emotion */
 .word.custom .disc{outline:2px dashed color-mix(in srgb,var(--ink) 35%,transparent);outline-offset:-5px}
@@ -866,7 +883,7 @@ function renderEmoEdit(){
     var add=h("button","pill add","＋ додати емоцію");
     add.addEventListener("click",function(){pickEmotion("mod")});st.appendChild(add);
   }
-  $("#mod-save").textContent="Зберегти зміни";$("#mod-clear").style.display="none";
+  asFab($("#mod-save"),false,"Зберегти зміни");$("#mod-clear").style.display="none";
 }
 function renderEditAll(){
   var m=S.mod,body=$("#modbody"),c=S.cur;body.textContent="";$("#moddots").textContent="";
@@ -922,7 +939,7 @@ function renderEditAll(){
     });
     body.appendChild(sec);
   });
-  $("#mod-save").textContent="Зберегти зміни";$("#mod-clear").style.display="";
+  asFab($("#mod-save"),false,"Зберегти зміни");$("#mod-clear").style.display="";
 }
 function curPart(){return S.mod.parts[S.part]}
 function fieldValue(f){return S.draft[curPart().k][f.k]||""}
@@ -986,7 +1003,7 @@ function renderMod(){
     var ta=document.createElement("textarea");ta.value=fieldValue(f);
     ta.addEventListener("input",function(){setField(f,ta.value)});body.appendChild(ta);
   }
-  $("#mod-save").textContent=last?"Зберегти":"Далі";
+  asFab($("#mod-save"),!last,"Зберегти");
   var ex=$("#mod-extras");ex.textContent="";
   if(last)m.parts.forEach(function(p,j){
     if(!p.what||j===S.part)return;
@@ -1288,6 +1305,15 @@ $("#sh-yes").addEventListener("click",function(){
   closeSheet();
   if(S.origin==="mod"){renderMod();go("mod")}else if(S.origin==="emo"){openAttr()}else{renderMods();go("sit")}
 });
+
+/* Turns a footer button into the round floating "next" arrow (or back into a text button). */
+var ARROW='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
+function asFab(btn,on,label){
+  btn.classList.toggle("fab",on);
+  if(on){btn.innerHTML=ARROW;btn.setAttribute("aria-label","Далі")}
+  else{btn.textContent=label;btn.removeAttribute("aria-label")}
+}
+asFab($("#sit-done"),true);asFab($("#qnext"),true);
 
 /* ---------- Navigation ---------- */
 $("#newsit").addEventListener("click",function(){openSit(newSit())});
