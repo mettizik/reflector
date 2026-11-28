@@ -8,3 +8,5 @@ context/*.zip
 node_modules/
 .env
 .dev.vars
+references/*
+!references/.gitkeep
