@@ -385,6 +385,29 @@ textarea:focus,input.line:focus,.own-in input:focus{border-color:var(--accent);o
 .mod.t{background:linear-gradient(105deg,color-mix(in srgb,oklch(var(--tb-l) var(--tb-c) var(--h,250)) 38%,transparent),color-mix(in srgb,oklch(var(--ts-l) var(--ts-c) var(--h,250)) 50%,transparent))}
 .opt.t{background:color-mix(in srgb,oklch(var(--tb-l) var(--tb-c) var(--h,250)) 45%,transparent)}
 .opt.t.on{background:color-mix(in srgb,oklch(var(--ts-l) var(--ts-c) var(--h,250)) 60%,transparent)}
+
+/* ---------- No page headings; icon-only navigation without a bar background ---------- */
+.home-top{margin:0;padding:0;height:64px;border:0;background:none;-webkit-backdrop-filter:none;backdrop-filter:none}
+.tabs{left:0;right:0;height:auto;justify-content:center;gap:18px;background:none;border:0;box-shadow:none;overflow:visible;
+  -webkit-backdrop-filter:none;backdrop-filter:none;pointer-events:none}
+.tab{pointer-events:auto;flex:none;width:58px;height:58px;padding:0;border-radius:50%;display:grid;place-items:center;color:var(--ink);
+  background:var(--fill);border:1px solid var(--edge);-webkit-backdrop-filter:blur(16px) saturate(1.15);backdrop-filter:blur(16px) saturate(1.15)}
+.tab svg{width:26px;height:26px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.tab.on{background:color-mix(in srgb,var(--accent) 26%,transparent);border-color:color-mix(in srgb,var(--accent) 50%,transparent)}
+
+.ecard .eicon.duo{position:relative}
+.ecard .eicon.duo svg{position:absolute;width:64px;height:64px}
+.ecard .eicon.duo svg:first-child{left:0;top:0}
+.ecard .eicon.duo svg:last-child{right:0;bottom:0;filter:drop-shadow(0 2px 6px rgba(0,0,0,.2))}
+
+/* ---------- Main-screen header floats over the scrolling content ---------- */
+.screen.hastabs>.home-top{position:absolute;left:0;right:0;top:0;z-index:5;pointer-events:none}
+.screen.hastabs>.home-top .theme-btn{pointer-events:auto}
+.screen.hastabs>.hist{position:absolute;inset:0;overflow:auto;padding:calc(76px + env(safe-area-inset-top,0px)) 14px 120px}
+.home-cta{padding:0 0 14px}
+#s-quad>.bar{position:absolute;left:0;right:0;top:0;z-index:5;background:none;padding-top:calc(12px + env(safe-area-inset-top,0px));pointer-events:none}
+#s-quad>.bar>*{pointer-events:auto}
+#s-quad .q-wrap{padding-top:70px}
 </style>
 </head>
 <body>
@@ -392,26 +415,22 @@ textarea:focus,input.line:focus,.own-in input:focus{border-color:var(--accent);o
 
   <!-- Home: today -->
   <section class="screen active hastabs" id="s-home">
-    <div class="home-top">
-      <h1>Що сьогодні відбувалося?</h1>
-      <p>Можна записати ситуацію з подробицями або лише емоцію.</p>
+    <div class="home-top"></div>
+    <div class="hist">
+      <div class="home-cta"><button class="btn primary" id="newsit">Зафіксувати ситуацію</button></div>
+      <div id="today"></div>
     </div>
-    <div class="home-cta">
-      <button class="btn primary" id="newsit">Зафіксувати ситуацію</button>
-      <button class="btn ghost" id="newemo">Зафіксувати емоцію</button>
-    </div>
-    <div class="hist" id="today"></div>
   </section>
 
   <!-- Diary -->
   <section class="screen hastabs" id="s-diary">
-    <div class="home-top"><h1>Щоденник</h1><p>Усі ситуації за днями.</p></div>
+    <div class="home-top"></div>
     <div class="hist" id="diary"></div>
   </section>
 
   <!-- Statistics -->
   <section class="screen hastabs" id="s-stats">
-    <div class="home-top"><h1>Статистика</h1></div>
+    <div class="home-top"></div>
     <div class="hist" id="stats"></div>
   </section>
 
@@ -490,7 +509,6 @@ textarea:focus,input.line:focus,.own-in input:focus{border-color:var(--accent);o
   <section class="screen" id="s-custom">
     <div class="bar">
       <button class="back" data-back aria-label="Назад"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
-      <h2 class="bt">Додати емоцію</h2>
     </div>
     <div class="cu-body">
       <input class="cu-name" id="cu-name" type="text" maxlength="24" placeholder="Назва" autocomplete="off">
@@ -503,9 +521,9 @@ textarea:focus,input.line:focus,.own-in input:focus{border-color:var(--accent);o
   </section>
 
   <nav class="tabs" id="tabs">
-    <button class="tab on" data-go="home">Записати</button>
-    <button class="tab" data-go="diary">Щоденник</button>
-    <button class="tab" data-go="stats">Статистика</button>
+    <button class="tab on" data-go="home" aria-label="Записати"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg></button>
+    <button class="tab" data-go="diary" aria-label="Щоденник"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M9 3v4M15 3v4"/></svg></button>
+    <button class="tab" data-go="stats" aria-label="Статистика"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4v16h16"/><path d="M7.5 15l3.5-4 3 3 5-6"/></svg></button>
   </nav>
 </div>
 
@@ -682,7 +700,7 @@ var MODULES=[
   {k:"cbt",h:195,s:"КПТ",t:"Ланцюжок КПТ",d:"Як ситуація, думки, емоція й поведінка пов’язані між собою",showSituation:true,
     parts:[{k:"main",fields:[
       {k:"thoughts",type:"text",q:"Які думки з’явилися в той момент?",hint:"Що проносилося в голові, навіть якщо це здається неважливим."},
-      {k:"emo",type:"emotion",q:"Яку емоцію це викликало?",hint:"Обери або напиши своїми словами. Вибрані раніше емоції показано нижче."},
+      {k:"emo",type:"emotion",q:"Яку емоцію це викликало?",hint:"Або опиши емоцію своїми словами."},
       {k:"beh",type:"text",q:"Що було далі?",hint:"Що зроблено або не зроблено після цього."}]}]}
 ];
 var ATTRS=[
@@ -743,7 +761,8 @@ function card(c,withDay){
     b.classList.add("ecard");
     b.style.setProperty("--c1",css(ws[0].col));b.style.setProperty("--c2",css((ws[1]||ws[0]).col));
     b.appendChild(body);
-    var ic=h("div","eicon");ic.innerHTML=shapeSVG(ws[0],88);b.appendChild(ic);
+    var ic=h("div","eicon"+(ws[1]?" duo":""));
+    ic.innerHTML=ws[1]?shapeSVG(ws[0],64)+shapeSVG(ws[1],64):shapeSVG(ws[0],88);b.appendChild(ic);
   }else if(c.emo[0]===undefined){b.style.setProperty("--strip","var(--line)")}
   b.addEventListener("click",function(){openSit(c)});
   return b;
@@ -1059,7 +1078,6 @@ function editModule(m,el){
     if(p.help)sec.appendChild(h("p","help",p.help));
     p.fields.forEach(function(f){
       var wrap=h("div","fld");wrap.appendChild(h("label",null,f.q));
-      if(f.hint)wrap.appendChild(h("div","fh",f.hint));
       if(f.type==="options"){
         var chips=h("div","chips"),desc=h("div","fh");desc.style.marginTop="10px";
         var showDesc=function(){var o=EGO.filter(function(x){return x.n===get(p,f)})[0];desc.textContent=o?o.d:""};
@@ -1074,7 +1092,7 @@ function editModule(m,el){
         });
         wrap.appendChild(chips);wrap.appendChild(desc);showDesc();
       }else if(f.type==="line"){
-        var inp=document.createElement("input");inp.type="text";inp.className="line";inp.maxLength=40;inp.value=get(p,f);
+        var inp=document.createElement("input");inp.type="text";inp.className="line";inp.maxLength=40;inp.value=get(p,f);inp.placeholder=f.hint||"";
         inp.addEventListener("input",function(){set(p,f,inp.value)});wrap.appendChild(inp);
       }else{
         if(f.type==="emotion"){
@@ -1084,7 +1102,7 @@ function editModule(m,el){
             var pk=h("button","pill add","Обрати");pk.addEventListener("click",function(){pickEmotion("sit")});st.appendChild(pk);
           }
         }
-        var ta=document.createElement("textarea");ta.value=get(p,f);
+        var ta=document.createElement("textarea");ta.value=get(p,f);ta.placeholder=f.hint||"";
         ta.addEventListener("input",function(){set(p,f,ta.value)});wrap.appendChild(ta);
       }
       sec.appendChild(wrap);
@@ -1163,7 +1181,7 @@ function renderStep(){
     setFab(next,"done","Зберегти");
   }else{
     var m=moduleOf(f.stage);
-    title.textContent=m.t;title.style.display="";sh.style.display="";S.stepHelp=HUB_TIPS[m.k];
+    title.style.display="none";sh.style.display="";S.stepHelp=HUB_TIPS[m.k];
     var box=h("div");body.appendChild(box);
     if(m.k==="emo")editEmo(box);else editModule(m,box);
     setFab(next,"done","Готово");
@@ -1485,7 +1503,6 @@ $("#step-help").addEventListener("click",function(ev){ev.stopPropagation();showH
 
 /* ---------- Navigation ---------- */
 $("#newsit").addEventListener("click",startCreate);
-$("#newemo").addEventListener("click",function(){S.cur=newSit();S.cur.kind="emo";S.flow={stage:"attrs"};S.ex={};S.open={};S.exA={};S.tagOpen=false;S.auraSig=null;pickEmotion("emo")});
 $("#sit-save").addEventListener("click",function(){
   if(S.flow){S.flow.stage="hub";showStage()}else finishSit();
 });
@@ -1523,6 +1540,27 @@ document.querySelectorAll("[data-back]").forEach(function(b){
   });
 });
 window.addEventListener("resize",function(){if(document.querySelector("#s-ocean.active")){measure();apply()}});
+
+/* ---------- Swipe between the main tabs ---------- */
+(function(){
+  var order=["home","diary","stats"],x0=0,y0=0,ok=false;
+  function begin(x,y,target){
+    x0=x;y0=y;ok=!!document.querySelector(".screen.active.hastabs")&&!(target.closest&&target.closest("input,textarea"));
+  }
+  function end(x,y){
+    if(!ok)return;ok=false;
+    var dx=x-x0,dy=y-y0;
+    if(Math.abs(dx)<60||Math.abs(dx)<Math.abs(dy)*1.5)return;
+    var cur=document.querySelector(".screen.active").id.slice(2),n=order.indexOf(cur)+(dx<0?1:-1);
+    if(n<0||n>=order.length)return;
+    renderLists();go(order[n]);
+  }
+  var app=$("#app");
+  app.addEventListener("touchstart",function(ev){var t=ev.touches[0];begin(t.clientX,t.clientY,ev.target)},{passive:true});
+  app.addEventListener("touchend",function(ev){var t=ev.changedTouches[0];end(t.clientX,t.clientY)},{passive:true});
+  app.addEventListener("pointerdown",function(ev){if(ev.pointerType==="mouse")begin(ev.clientX,ev.clientY,ev.target)});
+  app.addEventListener("pointerup",function(ev){if(ev.pointerType==="mouse")end(ev.clientX,ev.clientY)});
+})();
 
 /* ---------- Demo data (shown on first launch, can be reset from the diary) ---------- */
 function demoData(){
