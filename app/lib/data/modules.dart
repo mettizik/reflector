@@ -1,0 +1,173 @@
+// Configuration of the situation modules and attribute groups.
+//
+// A module consists of parts; each part is a list of fields shown one per screen
+// when entering data and all together on one screen when editing.
+
+/// Transactional-analysis ego state with its explanation and colour hue.
+class EgoState {
+  const EgoState(this.name, this.hue, this.description);
+
+  final String name;
+  final double hue;
+  final String description;
+}
+
+const List<EgoState> kEgoStates = [
+  EgoState('Критичний батьківський', 25,
+      'Оцінює, вимагає й картає: «треба», «мусиш», «як можна».'),
+  EgoState('Турботливий батьківський', 150, 'Підтримує, піклується, захищає й заспокоює.'),
+  EgoState('Дорослий', 250,
+      'Тверезо оцінює факти й можливості тут і зараз, без тиску й драми.'),
+  EgoState('Вільний дитячий', 60, 'Живі, спонтанні почуття й бажання: радість, цікавість, гра.'),
+  EgoState('Адаптований дитячий', 300,
+      'Підлаштовується, поступається або боїться осуду, щоб отримати прийняття.'),
+  EgoState('Бунтівний дитячий', 350,
+      'Опирається, протестує, діє на зло чи всупереч правилам.'),
+];
+
+EgoState? egoStateByName(String name) {
+  for (final s in kEgoStates) {
+    if (s.name == name) return s;
+  }
+  return null;
+}
+
+enum FieldType { options, text, line, emotion }
+
+class FieldDef {
+  const FieldDef(this.key, this.type, this.question, {this.hint});
+
+  final String key;
+  final FieldType type;
+  final String question;
+  final String? hint;
+}
+
+class PartDef {
+  const PartDef(this.key, this.label, this.fields, {this.what, this.help});
+
+  final String key;
+  final String label;
+  final List<FieldDef> fields;
+
+  /// Name shown in the "add / change" button; null for the main part.
+  final String? what;
+  final String? help;
+}
+
+class ModuleDef {
+  const ModuleDef({
+    required this.key,
+    required this.title,
+    required this.description,
+    required this.hue,
+    required this.parts,
+    this.short,
+    this.help,
+    this.showSituation = false,
+  });
+
+  final String key;
+  final String title;
+  final String? short;
+  final String description;
+  final double hue;
+  final String? help;
+  final bool showSituation;
+  final List<PartDef> parts;
+}
+
+/// Hue of the emotions block (it is edited on its own screen, not by fields).
+const double kEmotionHue = 350;
+const String kEmotionDescription = 'Що відчувалося у цій ситуації. До двох емоцій.';
+const int kMaxEmotions = 2;
+
+const List<ModuleDef> kModules = [
+  ModuleDef(
+    key: 'ego',
+    title: 'Его-стан',
+    description: 'Який внутрішній стан проявлявся: батьківський, дорослий чи дитячий',
+    hue: 285,
+    help: 'Его-стан — звичний спосіб думати, відчувати й поводитися, який вмикається в '
+        'конкретний момент. У транзакційному аналізі їх три групи: батьківський, дорослий і дитячий.',
+    parts: [
+      PartDef('self', 'Про себе', [
+        FieldDef('state', FieldType.options, 'Який его-стан проявлявся в тобі?'),
+        FieldDef('note', FieldType.text, 'У чому це проявлялося?',
+            hint: 'Слова, тон, дії, відчуття в тілі.'),
+      ]),
+      PartDef('other', 'Про іншу людину', what: 'его-стан іншої людини', [
+        FieldDef('who', FieldType.line, 'Про кого йдеться?',
+            hint: 'Ім’я або роль: колега, мама, друг.'),
+        FieldDef('state', FieldType.options, 'Який его-стан, на твою думку, був у цієї людини?'),
+        FieldDef('note', FieldType.text, 'Чому так здалося й у чому це проявлялося?',
+            hint: 'Слова, тон, поведінка, на що ти спирався в оцінці.'),
+      ]),
+      PartDef('wish', 'Бажаний его-стан', what: 'бажаний его-стан',
+          help: 'Бажаний его-стан — той, з якого хотілося б реагувати. '
+              'Це орієнтир, а не оцінка того, що було.',
+          [
+            FieldDef('state', FieldType.options, 'У якому его-стані хотілося б бути?'),
+            FieldDef('note', FieldType.text, 'Як це виглядало б?',
+                hint: 'Що б ти казав(ла) і робив(ла) інакше.'),
+          ]),
+    ],
+  ),
+  ModuleDef(
+    key: 'cbt',
+    title: 'Ланцюжок КПТ',
+    short: 'КПТ',
+    description: 'Як ситуація, думки, емоція й поведінка пов’язані між собою',
+    hue: 195,
+    showSituation: true,
+    parts: [
+      PartDef('main', 'Ланцюжок', [
+        FieldDef('thoughts', FieldType.text, 'Які думки з’явилися в той момент?',
+            hint: 'Що проносилося в голові, навіть якщо це здається неважливим.'),
+        FieldDef('emo', FieldType.emotion, 'Яку емоцію це викликало?',
+            hint: 'Обери або напиши своїми словами. Вибрані раніше емоції показано нижче.'),
+        FieldDef('beh', FieldType.text, 'Що було далі?',
+            hint: 'Що зроблено або не зроблено після цього.'),
+      ]),
+    ],
+  ),
+];
+
+ModuleDef moduleByKey(String key) => kModules.firstWhere((m) => m.key == key);
+
+/// Group of attribute chips on the details screen.
+class AttrGroup {
+  const AttrGroup(this.key, this.question, this.hue, this.options);
+
+  final String key;
+  final String question;
+  final double hue;
+  final List<String> options;
+}
+
+const List<AttrGroup> kAttrGroups = [
+  AttrGroup('act', 'Що ти робив(ла)?', 150, [
+    'Їжа', 'Дорога', 'Спорт', 'Робота', 'Хобі', 'Відпочинок', 'Розмова', 'Побут', 'Новини', 'Телефон',
+  ]),
+  AttrGroup('who', 'Хто був поруч?', 45, [
+    'Наодинці', 'Родина', 'Партнер(ка)', 'Друзі', 'Колеги', 'Тварина',
+  ]),
+  AttrGroup('where', 'Де це було?', 235, [
+    'Вдома', 'Надворі', 'На роботі', 'У дорозі', 'У гостях', 'У закладі',
+  ]),
+];
+
+const double kWhereHue = 235;
+const double kWorkHue = 70;
+
+/// Hues available for categories (the olive range is left out on purpose).
+const List<double> kTagHues = [10, 30, 150, 170, 190, 215, 240, 265, 290, 315, 335, 355];
+
+/// Stable colour for a user-defined category: a hash of the name picks the hue.
+double tagHue(String name) {
+  var x = 0;
+  for (final c in name.codeUnits) {
+    x = (x * 31 + c) & 0xFFFFFFFF;
+  }
+  return kTagHues[x % kTagHues.length];
+}

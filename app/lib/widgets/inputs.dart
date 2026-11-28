@@ -1,0 +1,143 @@
+import 'package:flutter/material.dart';
+
+import '../theme.dart';
+
+/// Soft borderless text input (multi-line by default).
+class SoftField extends StatelessWidget {
+  const SoftField({
+    super.key,
+    required this.initial,
+    required this.onChanged,
+    this.hint,
+    this.minLines = 3,
+    this.maxLines = 8,
+    this.maxLength,
+    this.autofocus = false,
+  });
+
+  final String initial;
+  final ValueChanged<String> onChanged;
+  final String? hint;
+  final int minLines;
+  final int maxLines;
+  final int? maxLength;
+  final bool autofocus;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Tokens.of(context);
+    OutlineInputBorder border(Color c, double w) => OutlineInputBorder(
+          borderRadius: BorderRadius.circular(18),
+          borderSide: BorderSide(color: c, width: w),
+        );
+    return TextFormField(
+      initialValue: initial,
+      onChanged: onChanged,
+      autofocus: autofocus,
+      minLines: minLines,
+      maxLines: maxLines,
+      maxLength: maxLength,
+      style: sans(16, height: 1.45),
+      decoration: InputDecoration(
+        hintText: hint,
+        hintStyle: sans(16, color: t.muted),
+        counterText: '',
+        filled: true,
+        fillColor: t.soft,
+        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+        border: border(Colors.transparent, 0),
+        enabledBorder: border(Colors.transparent, 0),
+        focusedBorder: border(t.accent, 2),
+      ),
+    );
+  }
+}
+
+/// Single-line variant of [SoftField].
+class LineField extends StatelessWidget {
+  const LineField({
+    super.key,
+    required this.initial,
+    required this.onChanged,
+    this.hint,
+    this.maxLength = 40,
+    this.autofocus = false,
+  });
+
+  final String initial;
+  final ValueChanged<String> onChanged;
+  final String? hint;
+  final int maxLength;
+  final bool autofocus;
+
+  @override
+  Widget build(BuildContext context) => SoftField(
+        initial: initial,
+        onChanged: onChanged,
+        hint: hint,
+        minLines: 1,
+        maxLines: 1,
+        maxLength: maxLength,
+        autofocus: autofocus,
+      );
+}
+
+/// Asks for a single line of text; returns null when cancelled or empty.
+Future<String?> askLine(BuildContext context, {required String title, required String hint}) {
+  return showDialog<String>(
+    context: context,
+    builder: (_) => _LineDialog(title: title, hint: hint),
+  );
+}
+
+class _LineDialog extends StatefulWidget {
+  const _LineDialog({required this.title, required this.hint});
+
+  final String title;
+  final String hint;
+
+  @override
+  State<_LineDialog> createState() => _LineDialogState();
+}
+
+class _LineDialogState extends State<_LineDialog> {
+  String _value = '';
+
+  void _submit() => Navigator.pop(context, _value.trim().isEmpty ? null : _value.trim());
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Tokens.of(context);
+    return AlertDialog(
+      backgroundColor: t.surf,
+      title: Text(widget.title, style: serif(20)),
+      content: LineField(
+        initial: '',
+        hint: widget.hint,
+        maxLength: 30,
+        autofocus: true,
+        onChanged: (v) => _value = v,
+      ),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(context), child: const Text('Скасувати')),
+        TextButton(onPressed: _submit, child: const Text('Додати')),
+      ],
+    );
+  }
+}
+
+/// Yes/no confirmation dialog.
+Future<bool> confirm(BuildContext context, String question, {String yes = 'Видалити'}) async {
+  final r = await showDialog<bool>(
+    context: context,
+    builder: (_) => AlertDialog(
+      backgroundColor: Tokens.of(context).surf,
+      title: Text(question, style: serif(20)),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Скасувати')),
+        TextButton(onPressed: () => Navigator.pop(context, true), child: Text(yes)),
+      ],
+    ),
+  );
+  return r ?? false;
+}

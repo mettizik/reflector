@@ -1,0 +1,39 @@
+services:
+  build-apk:
+    image: ${FLUTTER_IMAGE:-ghcr.io/cirruslabs/flutter:stable}
+    working_dir: /work
+    command: ["bash", "/docker/build.sh"]
+    environment:
+      APP_NAME: ${APP_NAME:-emotion_app}
+      APP_ORG: ${APP_ORG:-dev.example}
+      APP_LABEL: ${APP_LABEL:-Емоції}
+      DESUGAR_VERSION: ${DESUGAR_VERSION:-2.1.4}
+      RUN_CHECKS: ${RUN_CHECKS:-true}
+      CHECKS_ONLY: ${CHECKS_ONLY:-false}
+      BUILD_MODE: ${BUILD_MODE:-release}
+    volumes:
+      - ..:/src:ro
+      - ./:/docker:ro
+      - ../dist:/out
+      - pub-cache:/root/.pub-cache
+      - gradle-cache:/root/.gradle
+
+  preview-web:
+    image: ${FLUTTER_IMAGE:-ghcr.io/cirruslabs/flutter:stable}
+    working_dir: /work
+    command: ["bash", "/docker/preview-web.sh"]
+    ports:
+      - "${PREVIEW_PORT:-8080}:${PREVIEW_PORT:-8080}"
+    environment:
+      APP_NAME: ${APP_NAME:-emotion_app}
+      APP_ORG: ${APP_ORG:-dev.example}
+      BUILD_MODE: ${BUILD_MODE_WEB:-release}
+      PREVIEW_PORT: ${PREVIEW_PORT:-8080}
+    volumes:
+      - ..:/src:ro
+      - ./:/docker:ro
+      - pub-cache:/root/.pub-cache
+
+volumes:
+  pub-cache:
+  gradle-cache:

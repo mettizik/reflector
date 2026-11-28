@@ -1,0 +1,10 @@
+app/dist/
+app/build/
+**/__pycache__/
+*.log
+context/sessions/*.jsonl
+context/*.zip
+.wrangler/
+node_modules/
+.env
+.dev.vars
