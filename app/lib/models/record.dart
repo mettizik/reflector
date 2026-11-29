@@ -39,6 +39,7 @@ class Record {
     List<EmotionRef>? emotions,
     Map<String, ModuleData>? modules,
     Map<String, List<String>>? attrs,
+    this.template,
   })  : ts = ts ?? DateTime.now(),
         tags = tags ?? [],
         emotions = emotions ?? [],
@@ -55,6 +56,7 @@ class Record {
       title: (j['title'] as String?) ?? '',
       tags: ((j['tags'] as List<dynamic>?) ?? []).cast<String>(),
       work: (j['work'] as bool?) ?? false,
+      template: j['tpl'] as String?,
       emotions: [
         for (final x in (j['emo'] as List<dynamic>? ?? []))
           EmotionRef.fromJson(x as Map<String, dynamic>),
@@ -81,6 +83,9 @@ class Record {
   String title;
   List<String> tags;
   bool work;
+
+  /// Key of the template this record was started from (a note from the main-screen button).
+  String? template;
   List<EmotionRef> emotions;
   Map<String, ModuleData> modules;
   Map<String, List<String>> attrs;
@@ -98,6 +103,7 @@ class Record {
         'title': title,
         'tags': tags,
         'work': work,
+        if (template != null) 'tpl': template,
         'emo': [for (final x in emotions) x.toJson()],
         'mods': modules,
         'attrs': attrs,

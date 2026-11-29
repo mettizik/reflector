@@ -83,6 +83,7 @@ class ModuleDef {
     this.workLabel,
     this.home = false,
     this.shape,
+    this.blocks = const {},
   });
 
   final String key;
@@ -106,6 +107,9 @@ class ModuleDef {
   /// Shape that, with [hue], makes the module recognisable; custom modules have one.
   final ShapeKind? shape;
 
+  /// Built-in blocks added to a note started from the main-screen button (see `kTemplateBlocks`).
+  final Set<String> blocks;
+
   String get buttonLabel => workLabel ?? title;
 
   List<PartDef> get situationParts => [for (final p in parts) if (p.inSituation) p];
@@ -115,6 +119,13 @@ class ModuleDef {
 
 /// Hue of the emotions block (it is edited on its own screen, not by fields).
 const double kEmotionHue = 350;
+
+/// Hue of the details block (date, activity, people, place).
+const double kDetailsHue = 200;
+
+/// Keys of the built-in blocks a template can add (the module blocks use their module keys).
+const String kBlockEmotions = 'emotions';
+const String kBlockDetails = 'details';
 const String kEmotionDescription = 'Що відчувалося у цій ситуації. До двох емоцій.';
 const String kEmotionTip =
     'Що ти відчував(ла) у цій ситуації. Обери до двох слів на карті емоцій або додай власне.';

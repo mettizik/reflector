@@ -93,7 +93,13 @@ class _ShellScreenState extends State<ShellScreen> {
   void _openHome(ModuleDef m) {
     Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) => ModuleScreen(store: widget.store, record: Record(), module: m, home: true),
+        builder: (_) => ModuleScreen(
+          store: widget.store,
+          settings: widget.settings,
+          record: Record(template: m.key),
+          module: m,
+          home: true,
+        ),
       ),
     );
   }
@@ -101,7 +107,12 @@ class _ShellScreenState extends State<ShellScreen> {
   void _openModule(Record r, ModuleDef m) {
     Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) => ModuleScreen(store: widget.store, record: r.copy(), module: m),
+        builder: (_) => ModuleScreen(
+          store: widget.store,
+          settings: widget.settings,
+          record: r.copy(),
+          module: m,
+        ),
       ),
     );
   }

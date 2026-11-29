@@ -102,6 +102,27 @@ void main() {
     expect(t.home, isFalse);
   });
 
+  test('blocks of a template survive a save and load and reach its module', () async {
+    final prefs = await SharedPreferences.getInstance();
+    final t = Templates([]);
+    final saved = t.upsert(
+      title: 'A',
+      questions: [QuestionDraft(null, 'q')],
+      home: true,
+      blocks: {kBlockEmotions, 'ego'},
+    );
+    expect(moduleByKey(saved.key).blocks, {kBlockEmotions, 'ego'});
+    await t.save(prefs);
+    expect(Templates.load(prefs).items.single.blocks, {kBlockEmotions, 'ego'});
+    expect([for (final b in kTemplateBlocks) b.key], [kBlockEmotions, 'ego', 'cbt', kBlockDetails]);
+  });
+
+  test('a record remembers the template it was started from', () {
+    final r = Record(template: 'tpl3', title: 'x');
+    expect(r.copy().template, 'tpl3');
+    expect(Record().toJson().containsKey('tpl'), isFalse);
+  });
+
   test('customLook finds the template that holds an answer', () {
     final t = Templates([]);
     final a = t.upsert(title: 'A', questions: [QuestionDraft(null, 'q')]);

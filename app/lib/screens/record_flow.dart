@@ -9,7 +9,6 @@ import '../services/module_data.dart';
 import '../services/record_commit.dart';
 import '../services/settings.dart';
 import '../theme.dart';
-import '../util.dart';
 import '../widgets/buttons.dart';
 import '../widgets/chips.dart';
 import '../widgets/emotion_shape.dart';
@@ -19,6 +18,7 @@ import '../widgets/record_editors.dart';
 import '../widgets/record_view.dart';
 import '../widgets/screen_scaffold.dart';
 import 'emotion_picker.dart';
+import 'module_screen.dart';
 
 /// Stages of the creation flow; editing uses a single screen with expandable blocks.
 enum _Stage { sit, hub, emo, module, attrs, view, edit }
@@ -95,6 +95,31 @@ class _RecordFlowState extends State<RecordFlow> {
 
   void _go(_Stage s) => setState(() => _stage = s);
 
+  /// Template the record was started from, while that template still exists.
+  ModuleDef? get _templateModule {
+    final key = _r.template;
+    for (final m in kCustomModules) {
+      if (m.key == key) return m;
+    }
+    return null;
+  }
+
+  /// A note made from a template is edited on the template's own screen, not as a situation.
+  Future<void> _editTemplate(ModuleDef module) async {
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => ModuleScreen(
+          store: widget.store,
+          settings: widget.settings,
+          record: _r,
+          module: module,
+          home: true,
+        ),
+      ),
+    );
+    if (mounted) setState(() {});
+  }
+
   void _back() {
     switch (_stage) {
       case _Stage.view:
@@ -131,7 +156,12 @@ class _RecordFlowState extends State<RecordFlow> {
       case _Stage.module:
         _go(_Stage.hub);
       case _Stage.view:
-        _go(_Stage.edit);
+        final template = _templateModule;
+        if (template == null) {
+          _go(_Stage.edit);
+        } else {
+          _editTemplate(template);
+        }
       case _Stage.edit:
         _save();
     }
@@ -426,35 +456,24 @@ class _RecordFlowState extends State<RecordFlow> {
           const SectionLabel('Що зафіксувати? Усе необов’язково.'),
       ],
       if (showEmotions)
-        ExpandBlock(
-          title: 'Емоції',
-          hue: kEmotionHue,
+        EmotionsBlock(
+          record: _r,
           open: _open.contains('emo'),
           onToggle: () => _toggle('emo'),
-          onOpenTap: _r.emotions.isEmpty ? () => _pick(first: true) : null,
-          summary: _r.emotions.isEmpty
-              ? null
-              : Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [
-                    for (final x in _r.emotions)
-                      if (x.emotion != null) EmotionPill(emotion: x.emotion!),
-                  ],
-                ),
-          body: EmotionsEditor(record: _r, onChanged: _refresh, onAdd: _pick, onReplace: _replace),
+          onChanged: _refresh,
+          onPick: () => _pick(first: _r.emotions.isEmpty),
+          onReplace: _replace,
         ),
       for (final m in modules) _moduleBlock(m),
       if (!emoOnly)
         for (final m in _extraModules) _moduleBlock(m, all: true),
       if (showDetails)
-        ExpandBlock(
-          title: 'Деталі',
-          hue: 200,
+        DetailsBlock(
+          record: _r,
+          catalog: widget.settings.catalog,
           open: _open.contains('attrs'),
           onToggle: () => _toggle('attrs'),
-          summary: Text(_attrSummary()),
-          body: AttrsEditor(record: _r, catalog: widget.settings.catalog, onChanged: _refresh),
+          onChanged: _refresh,
         ),
     ];
   }
@@ -466,33 +485,18 @@ class _RecordFlowState extends State<RecordFlow> {
           if (!_situationModules.contains(m) && hasAnyData(m, _r.modules[m.key])) m,
       ];
 
-  Widget _moduleBlock(ModuleDef m, {bool all = false}) {
-    final filled = all ? hasAnyData(m, _r.modules[m.key]) : _filled(m);
-    return ExpandBlock(
-      title: m.title,
-      hue: m.hue,
-      leading: moduleMark(m, 22),
-      open: _open.contains(m.key),
-      onToggle: () => _toggle(m.key),
-      summary: filled ? Text(moduleSummary(m, _r.modules[m.key]!, all: all)) : null,
-      body: ModuleEditor(
+  Widget _moduleBlock(ModuleDef m, {bool all = false}) => ModuleBlock(
         module: m,
         record: _r,
-        showHelp: true,
         all: all,
+        open: _open.contains(m.key),
+        onToggle: () => _toggle(m.key),
         onChanged: _refresh,
         onPickEmotion: _pick,
         onReplaceEmotion: _replace,
-      ),
-    );
-  }
+      );
 
   void _toggle(String key) => setState(() => _open.contains(key) ? _open.remove(key) : _open.add(key));
-
-  String _attrSummary() => [
-        '${formatDay(_r.ts)}, ${hm(_r.ts.hour, _r.ts.minute)}',
-        for (final k in Record.kAttrKeys) ...?_r.attrs[k],
-      ].join(' · ');
 }
 
 class _EditBadge extends StatelessWidget {

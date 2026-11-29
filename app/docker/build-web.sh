@@ -30,7 +30,7 @@ python3 "$OVERLAY/make_icons.py" web/icons "$WEB_BG" "$WEB_ACCENT" "$WEB_ACCENT2
 sed -i \
   -e 's|<html>|<html lang="uk">|' \
   -e "s|<title>[^<]*</title>|<title>$APP_LABEL</title>|" \
-  -e "s|content=\"apple-mobile-web-app-title\" content=\"[^\"]*\"|content=\"apple-mobile-web-app-title\" content=\"$APP_LABEL\"|" \
+  -e "s|name=\"apple-mobile-web-app-title\" content=\"[^\"]*\"|name=\"apple-mobile-web-app-title\" content=\"$APP_LABEL\"|" \
   -e "s|name=\"description\" content=\"[^\"]*\"|name=\"description\" content=\"$APP_DESCRIPTION\"|" \
   -e "s|</head>|  <meta name=\"theme-color\" content=\"$WEB_BG\">\n</head>|" \
   web/index.html

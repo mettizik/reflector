@@ -12,6 +12,14 @@ const int kMaxTemplateQuestions = 12;
 const int kMaxTemplateTitle = 30;
 const int kMaxQuestionLength = 120;
 
+/// Built-in blocks a template can add to its note, in display order.
+const List<({String key, String title})> kTemplateBlocks = [
+  (key: kBlockEmotions, title: 'Емоції'),
+  (key: 'ego', title: 'Его-стан'),
+  (key: 'cbt', title: 'Ланцюжок КПТ'),
+  (key: kBlockDetails, title: 'Деталі'),
+];
+
 /// Colour hue and shape that make a template recognisable.
 typedef Appearance = ({double hue, ShapeKind shape});
 
@@ -45,6 +53,7 @@ class NoteTemplate {
     this.situation = false,
     this.work = true,
     this.home = false,
+    this.blocks = const {},
   });
 
   factory NoteTemplate.fromJson(Map<String, dynamic> j) {
@@ -65,6 +74,7 @@ class NoteTemplate {
       situation: (j['sit'] as bool?) ?? false,
       work: (j['work'] as bool?) ?? true,
       home: (j['home'] as bool?) ?? false,
+      blocks: {...((j['blocks'] as List<dynamic>?) ?? const <dynamic>[]).cast<String>()},
     );
   }
 
@@ -84,6 +94,9 @@ class NoteTemplate {
   /// Whether the template also has a button on the main screen.
   final bool home;
 
+  /// Built-in blocks (keys from [kTemplateBlocks]) added to a note started from the main screen.
+  final Set<String> blocks;
+
   String get key => '$kTemplateKeyPrefix$id';
 
   Map<String, dynamic> toJson() => {
@@ -96,6 +109,7 @@ class NoteTemplate {
         'sit': situation,
         'work': work,
         'home': home,
+        'blocks': blocks.toList(),
       };
 
   /// The template as a module that behaves like the built-in ones.
@@ -106,6 +120,7 @@ class NoteTemplate {
         hue: look.hue,
         shape: look.shape,
         home: home,
+        blocks: blocks,
         parts: [
           PartDef('main', title, inSituation: situation, inWork: work, [
             for (final q in questions) FieldDef(q.key, FieldType.text, q.text),
@@ -157,6 +172,7 @@ class Templates {
     bool situation = false,
     bool work = true,
     bool home = false,
+    Set<String> blocks = const {},
   }) {
     final index = _items.indexWhere((t) => t.id == id);
     final old = index < 0 ? null : _items[index];
@@ -174,6 +190,7 @@ class Templates {
       situation: situation,
       work: work,
       home: home,
+      blocks: blocks,
     );
     if (index < 0) {
       _items.add(saved);

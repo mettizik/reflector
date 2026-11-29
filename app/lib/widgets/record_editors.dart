@@ -163,6 +163,133 @@ class HubCard extends StatelessWidget {
   }
 }
 
+/// Expandable block with the chosen emotions.
+class EmotionsBlock extends StatelessWidget {
+  const EmotionsBlock({
+    super.key,
+    required this.record,
+    required this.open,
+    required this.onToggle,
+    required this.onChanged,
+    required this.onPick,
+    required this.onReplace,
+  });
+
+  final Record record;
+  final bool open;
+  final VoidCallback onToggle;
+  final VoidCallback onChanged;
+
+  /// Opens the emotion picker to add an emotion.
+  final VoidCallback onPick;
+  final void Function(int index) onReplace;
+
+  @override
+  Widget build(BuildContext context) {
+    return ExpandBlock(
+      title: 'Емоції',
+      hue: kEmotionHue,
+      open: open,
+      onToggle: onToggle,
+      onOpenTap: record.emotions.isEmpty ? onPick : null,
+      summary: record.emotions.isEmpty
+          ? null
+          : Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final x in record.emotions)
+                  if (x.emotion != null) EmotionPill(emotion: x.emotion!),
+              ],
+            ),
+      body: EmotionsEditor(record: record, onChanged: onChanged, onAdd: onPick, onReplace: onReplace),
+    );
+  }
+}
+
+/// One-line summary of the date, time and chosen attributes of [r].
+String attrSummary(Record r) => [
+      '${formatDay(r.ts)}, ${hm(r.ts.hour, r.ts.minute)}',
+      for (final k in Record.kAttrKeys) ...?r.attrs[k],
+    ].join(' · ');
+
+/// Expandable block with the date, time and attribute groups.
+class DetailsBlock extends StatelessWidget {
+  const DetailsBlock({
+    super.key,
+    required this.record,
+    required this.catalog,
+    required this.open,
+    required this.onToggle,
+    required this.onChanged,
+  });
+
+  final Record record;
+  final Catalog catalog;
+  final bool open;
+  final VoidCallback onToggle;
+  final VoidCallback onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return ExpandBlock(
+      title: 'Деталі',
+      hue: kDetailsHue,
+      open: open,
+      onToggle: onToggle,
+      summary: Text(attrSummary(record)),
+      body: AttrsEditor(record: record, catalog: catalog, onChanged: onChanged),
+    );
+  }
+}
+
+/// Expandable block with the fields of one module; with [all] every part is shown.
+class ModuleBlock extends StatelessWidget {
+  const ModuleBlock({
+    super.key,
+    required this.module,
+    required this.record,
+    required this.open,
+    required this.onToggle,
+    required this.onChanged,
+    required this.onPickEmotion,
+    required this.onReplaceEmotion,
+    this.all = false,
+  });
+
+  final ModuleDef module;
+  final Record record;
+  final bool open;
+  final VoidCallback onToggle;
+  final VoidCallback onChanged;
+  final VoidCallback onPickEmotion;
+  final void Function(int index) onReplaceEmotion;
+  final bool all;
+
+  @override
+  Widget build(BuildContext context) {
+    final data = record.modules[module.key];
+    final filled = all ? hasAnyData(module, data) : hasData(module, data, work: false);
+    return ExpandBlock(
+      title: module.title,
+      hue: module.hue,
+      leading: moduleMark(module, 22),
+      open: open,
+      onToggle: onToggle,
+      summary: filled ? Text(moduleSummary(module, data!, all: all)) : null,
+      body: ModuleEditor(
+        module: module,
+        record: record,
+        showHelp: true,
+        all: all,
+        onChanged: onChanged,
+        onPickEmotion: onPickEmotion,
+        onReplaceEmotion: onReplaceEmotion,
+      ),
+    );
+  }
+}
+
 /// Heading of a module screen: its mark and name.
 class ModuleTitle extends StatelessWidget {
   const ModuleTitle(this.module, {super.key, this.text});
