@@ -20,6 +20,25 @@ services:
       - pub-cache:/root/.pub-cache
       - gradle-cache:/root/.gradle
 
+  build-web:
+    image: ${FLUTTER_IMAGE:-ghcr.io/cirruslabs/flutter:stable}
+    working_dir: /work
+    command: ["bash", "/docker/build-web.sh"]
+    environment:
+      APP_NAME: ${APP_NAME:-emotion_app}
+      APP_ORG: ${APP_ORG:-dev.example}
+      APP_LABEL: ${APP_LABEL:-Reflector}
+      APP_DESCRIPTION: ${APP_DESCRIPTION:-Щоденник усвідомленості й саморефлексії}
+      BUILD_MODE: ${BUILD_MODE_WEB:-release}
+      WEB_BG: ${WEB_BG:-#FCF8F2}
+      WEB_ACCENT: ${WEB_ACCENT:-#B4532A}
+      WEB_ACCENT2: ${WEB_ACCENT2:-#F2C79B}
+    volumes:
+      - ..:/src:ro
+      - ./:/docker:ro
+      - ../dist:/out
+      - pub-cache:/root/.pub-cache
+
   preview-web:
     image: ${FLUTTER_IMAGE:-ghcr.io/cirruslabs/flutter:stable}
     working_dir: /work

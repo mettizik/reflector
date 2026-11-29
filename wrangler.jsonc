@@ -1,5 +1,5 @@
 {
   "name": "emotions-prototype",
-  "pages_build_output_dir": "./prototype",
+  "pages_build_output_dir": "./app/dist/web",
   "compatibility_date": "2026-11-01"
 }

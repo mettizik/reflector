@@ -20,6 +20,8 @@
 
 Веб-прев'ю справжнього Flutter-застосунку (повільніше, збірка ~2 хв): `cd app/docker && docker compose up preview-web`, далі http://localhost:8080.
 
+PWA-збірка для Cloudflare Pages: `cd app/docker && docker compose run --rm build-web`, результат у `app/dist/web`. На Cloudflare Pages її збирає сам Cloudflare після пушу (build command `bash app/docker/cloudflare-build.sh`).
+
 Збірка APK без встановлення Flutter та Android SDK (потрібен Docker):
 
 ```
