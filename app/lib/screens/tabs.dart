@@ -212,8 +212,8 @@ class _DiaryTabState extends State<DiaryTab> {
         onTap: future ? null : () => setState(() => _selected = d),
         child: Container(
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(20),
-            color: tinted ? null : (on ? withAlphaF(t.accent, 0.26) : t.fill),
+            borderRadius: BorderRadius.circular(Dim.rInner),
+            color: tinted ? null : (on ? withAlphaF(t.accent, Dim.accentFill) : t.fill),
             gradient: tinted
                 ? LinearGradient(
                     begin: Alignment.topLeft,
@@ -336,7 +336,7 @@ class _StatCard extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
       decoration: BoxDecoration(
         color: t.fill,
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(Dim.rInner),
         border: Border.all(color: t.edge),
       ),
       child: Column(

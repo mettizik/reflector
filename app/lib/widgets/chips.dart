@@ -4,6 +4,50 @@ import '../data/emotions.dart';
 import '../theme.dart';
 import 'emotion_shape.dart';
 
+/// Chip size: regular for text chips, large for chips that carry an emotion shape.
+enum ChipSize {
+  regular(Dim.chipH),
+  large(Dim.chipLargeH);
+
+  const ChipSize(this.height);
+
+  final double height;
+
+  double get radius => height / 2;
+  double get shape => this == regular ? Dim.chipShape : Dim.chipLargeShape;
+}
+
+/// Common frame of all chips and "add" buttons: one height, one radius, one font.
+class ChipFrame extends StatelessWidget {
+  const ChipFrame({
+    super.key,
+    required this.decoration,
+    required this.child,
+    this.size = ChipSize.regular,
+    this.onTap,
+    this.padding = const EdgeInsets.symmetric(horizontal: Dim.chipPadH),
+  });
+
+  final BoxDecoration decoration;
+  final Widget child;
+  final ChipSize size;
+  final VoidCallback? onTap;
+  final EdgeInsetsGeometry padding;
+
+  @override
+  Widget build(BuildContext context) {
+    final frame = Container(
+      constraints: BoxConstraints(minHeight: size.height),
+      padding: padding,
+      decoration: decoration.copyWith(borderRadius: BorderRadius.circular(size.radius)),
+      child: Center(widthFactor: 1, heightFactor: 1, child: child),
+    );
+    return onTap == null ? frame : GestureDetector(onTap: onTap, child: frame);
+  }
+}
+
+TextStyle chipText(Color color) => sans(Dim.chipFont, w: 600, color: color);
+
 /// Selectable chip: opaque pastel gradient. Without [hue] it is neutral, with [hue] it is tinted.
 class PillChip extends StatelessWidget {
   const PillChip({
@@ -12,12 +56,14 @@ class PillChip extends StatelessWidget {
     required this.onTap,
     this.on = false,
     this.hue,
+    this.size = ChipSize.regular,
   });
 
   final String label;
   final VoidCallback onTap;
   final bool on;
   final double? hue;
+  final ChipSize size;
 
   @override
   Widget build(BuildContext context) {
@@ -29,65 +75,52 @@ class PillChip extends StatelessWidget {
       fg = tint.fg;
       deco = BoxDecoration(
         gradient: on ? tint.selected : tint.pastel,
-        borderRadius: BorderRadius.circular(24),
         border: Border.all(color: on ? tint.fg : Colors.transparent),
       );
     } else if (on) {
       fg = t.ink;
       deco = BoxDecoration(
-        color: withAlphaF(t.accent, 0.26),
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: withAlphaF(t.accent, 0.5)),
+        color: withAlphaF(t.accent, Dim.accentFill),
+        border: Border.all(color: withAlphaF(t.accent, Dim.accentEdge)),
       );
     } else {
       fg = t.ink;
-      deco = _neutral(t, 24);
+      deco = _neutral(t);
     }
-    return GestureDetector(
+    return ChipFrame(
+      size: size,
       onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 17, vertical: 11),
-        decoration: deco,
-        child: Text(on && tint != null ? '✓ $label' : label, style: sans(15, w: 600, color: fg)),
-      ),
+      decoration: deco,
+      child: Text(on && tint != null ? '✓ $label' : label, style: chipText(fg)),
     );
   }
 }
 
-BoxDecoration _neutral(Tokens t, double radius) => BoxDecoration(
+BoxDecoration _neutral(Tokens t) => BoxDecoration(
       gradient: LinearGradient(
         begin: Alignment.topLeft,
         end: Alignment.bottomRight,
         colors: [t.soft, Color.lerp(t.soft, t.ink, 0.2)!],
       ),
-      borderRadius: BorderRadius.circular(radius),
       border: Border.all(color: t.edge),
     );
 
-/// Neutral pastel button for "+ add" actions.
+/// Neutral chip-sized button for "+ add" actions.
 class AddPill extends StatelessWidget {
-  const AddPill({super.key, required this.label, required this.onTap, this.large = false});
+  const AddPill({super.key, required this.label, required this.onTap, this.size = ChipSize.regular});
 
   final String label;
   final VoidCallback onTap;
-
-  /// Same height as a large emotion pill.
-  final bool large;
+  final ChipSize size;
 
   @override
   Widget build(BuildContext context) {
     final t = Tokens.of(context);
-    return GestureDetector(
+    return ChipFrame(
+      size: size,
       onTap: onTap,
-      child: Container(
-        constraints: BoxConstraints(minHeight: large ? 48 : 0),
-        padding: EdgeInsets.symmetric(horizontal: large ? 20 : 17, vertical: large ? 0 : 11),
-        decoration: _neutral(t, large ? 28 : 24),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [Text(label, style: sans(15, w: 600, color: t.ink))],
-        ),
-      ),
+      decoration: _neutral(t),
+      child: Text(label, style: chipText(t.ink)),
     );
   }
 }
@@ -99,7 +132,7 @@ class TintBadge extends StatelessWidget {
     required this.label,
     required this.hue,
     this.dot,
-    this.radius = 14,
+    this.radius = Dim.rBadge,
   });
 
   final String label;
@@ -135,7 +168,7 @@ class TintBadge extends StatelessWidget {
   }
 }
 
-/// Pastel pill with a text and an optional remove cross.
+/// Pastel chip with a text and an optional remove cross.
 class RemovablePill extends StatelessWidget {
   const RemovablePill({
     super.key,
@@ -143,38 +176,37 @@ class RemovablePill extends StatelessWidget {
     required this.hue,
     this.leading,
     this.onRemove,
-    this.radius = 24,
-    this.minHeight = 0,
-    this.fontSize = 14,
+    this.onTap,
+    this.size = ChipSize.regular,
   });
 
   final String label;
   final double hue;
   final Widget? leading;
   final VoidCallback? onRemove;
-  final double radius;
-  final double minHeight;
-  final double fontSize;
+  final VoidCallback? onTap;
+  final ChipSize size;
 
   @override
   Widget build(BuildContext context) {
     final tint = Tint.of(context, hue);
-    return Container(
-      constraints: BoxConstraints(minHeight: minHeight),
-      padding: EdgeInsets.fromLTRB(leading != null ? 8 : 14, 5, onRemove != null ? 10 : 14, 5),
-      decoration: BoxDecoration(gradient: tint.pastel, borderRadius: BorderRadius.circular(radius)),
+    return ChipFrame(
+      size: size,
+      onTap: onTap,
+      padding: EdgeInsets.fromLTRB(leading != null ? 6 : Dim.chipPadH, 0, onRemove != null ? 8 : Dim.chipPadH, 0),
+      decoration: BoxDecoration(gradient: tint.pastel),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           if (leading != null) ...[leading!, const SizedBox(width: 8)],
-          Text(label, style: sans(fontSize, w: 700, color: tint.fg)),
+          Text(label, style: chipText(tint.fg)),
           if (onRemove != null) ...[
-            const SizedBox(width: 4),
+            const SizedBox(width: 2),
             GestureDetector(
               onTap: onRemove,
               behavior: HitTestBehavior.opaque,
               child: Padding(
-                padding: const EdgeInsets.all(4),
+                padding: const EdgeInsets.all(6),
                 child: Icon(Icons.close_rounded, size: 16, color: withAlphaF(tint.fg, 0.75)),
               ),
             ),
@@ -185,29 +217,34 @@ class RemovablePill extends StatelessWidget {
   }
 }
 
-/// Emotion as a pastel pill with its shape; read-only when [onRemove] is null.
+/// Emotion as a pastel chip with its shape. Read-only when [onRemove] is null;
+/// a tap on the chip itself calls [onTap] (replaces the emotion in editors).
 class EmotionPill extends StatelessWidget {
-  const EmotionPill({super.key, required this.emotion, this.onRemove, this.large = false});
+  const EmotionPill({
+    super.key,
+    required this.emotion,
+    this.onRemove,
+    this.onTap,
+    this.size = ChipSize.regular,
+  });
 
   final Emotion emotion;
   final VoidCallback? onRemove;
-
-  /// Taller pill used in editors, level with the large "add" button.
-  final bool large;
+  final VoidCallback? onTap;
+  final ChipSize size;
 
   @override
   Widget build(BuildContext context) => RemovablePill(
         label: emotion.name,
         hue: emotion.hue,
-        leading: EmotionShape(emotion: emotion, size: large ? 34 : 28),
+        leading: EmotionShape(emotion: emotion, size: size.shape),
         onRemove: onRemove,
-        radius: large ? 28 : 24,
-        minHeight: large ? 48 : 0,
-        fontSize: large ? 15 : 14,
+        onTap: onTap,
+        size: size,
       );
 }
 
-/// Category pill ("#name").
+/// Category chip ("#name").
 class TagPill extends StatelessWidget {
   const TagPill({super.key, required this.name, required this.hue, this.onRemove});
 
@@ -216,6 +253,5 @@ class TagPill extends StatelessWidget {
   final VoidCallback? onRemove;
 
   @override
-  Widget build(BuildContext context) =>
-      RemovablePill(label: '#$name', hue: hue, onRemove: onRemove, radius: 14);
+  Widget build(BuildContext context) => RemovablePill(label: '#$name', hue: hue, onRemove: onRemove);
 }

@@ -7,24 +7,27 @@ import '../services/module_data.dart';
 import '../services/record_commit.dart';
 import '../theme.dart';
 import '../util.dart';
+import '../widgets/buttons.dart';
 import '../widgets/chips.dart';
 import '../widgets/glass.dart';
 import '../widgets/inputs.dart';
 import '../widgets/record_editors.dart';
+import '../widgets/record_view.dart';
 import '../widgets/screen_scaffold.dart';
 import 'emotion_picker.dart';
 
 /// Stages of the creation flow; editing uses a single screen with expandable blocks.
-enum _Stage { sit, hub, emo, ego, cbt, attrs, edit }
+enum _Stage { sit, hub, emo, ego, cbt, attrs, view, edit }
 
-/// Records a situation (or a standalone emotion) stage by stage, or edits an existing record.
+/// Records a situation (or a standalone emotion) stage by stage, or shows a saved record
+/// read-only with a separate switch to editing.
 class RecordFlow extends StatefulWidget {
   const RecordFlow({super.key, required this.store, required this.record, required this.create});
 
   final DiaryStore store;
   final Record record;
 
-  /// True for a new record (stage by stage), false when editing a saved one.
+  /// True for a new record (stage by stage), false for a saved one (view first, then edit).
   final bool create;
 
   @override
@@ -36,7 +39,7 @@ class _RecordFlowState extends State<RecordFlow> {
   bool get _editing => !widget.create;
 
   late _Stage _stage = !widget.create
-      ? _Stage.edit
+      ? _Stage.view
       : (widget.record.isEmotionOnly ? _Stage.attrs : _Stage.sit);
 
   final Set<String> _open = {};
@@ -68,6 +71,8 @@ class _RecordFlowState extends State<RecordFlow> {
 
   void _back() {
     switch (_stage) {
+      case _Stage.view:
+        Navigator.of(context).pop();
       case _Stage.sit:
       case _Stage.edit:
         _save();
@@ -96,6 +101,8 @@ class _RecordFlowState extends State<RecordFlow> {
       case _Stage.ego:
       case _Stage.cbt:
         _go(_Stage.hub);
+      case _Stage.view:
+        _go(_Stage.edit);
       case _Stage.attrs:
       case _Stage.edit:
         _save();
@@ -103,10 +110,23 @@ class _RecordFlowState extends State<RecordFlow> {
   }
 
   /// Opens the emotion picker. The first emotion leads to its own stage (or opens its block).
-  Future<void> _pick({bool first = false}) async {
-    final picked = await pickEmotion(context, pickedIds: {for (final x in _r.emotions) x.emotionId});
+  /// With [replace] the emotion at that index is changed: the map opens with it selected.
+  Future<void> _pick({bool first = false, int? replace}) async {
+    final current = replace == null ? null : _r.emotions[replace].emotion;
+    final picked = await pickEmotion(
+      context,
+      pickedIds: {
+        for (var i = 0; i < _r.emotions.length; i++)
+          if (i != replace) _r.emotions[i].emotionId,
+      },
+      current: current,
+    );
     if (picked == null || !mounted) return;
     setState(() {
+      if (replace != null) {
+        _r.emotions[replace] = EmotionRef.of(picked);
+        return;
+      }
       _r.emotions.add(EmotionRef.of(picked));
       if (first) {
         if (_editing) {
@@ -117,6 +137,8 @@ class _RecordFlowState extends State<RecordFlow> {
       }
     });
   }
+
+  void _replace(int index) => _pick(replace: index);
 
   Future<void> _addTag(String raw) async {
     final value = raw.trim();
@@ -138,7 +160,9 @@ class _RecordFlowState extends State<RecordFlow> {
       lava: _lava,
       center: _dots(),
       actions: _actions(),
-      fab: Fab(done: _isDone, onTap: _next),
+      fab: _stage == _Stage.view
+          ? Fab(icon: Icons.edit_outlined, tinted: false, semanticLabel: 'Редагувати', onTap: _next)
+          : Fab(done: _isDone, onTap: _next),
       onSwipe: _editing ? null : _swipe,
       children: _body(),
     );
@@ -176,16 +200,20 @@ class _RecordFlowState extends State<RecordFlow> {
       case _Stage.ego:
       case _Stage.cbt:
         return [HelpButton(text: moduleByKey(_stage.name).tip)];
+      case _Stage.view:
+        return _r.id == null ? const [] : [_deleteButton()];
       case _Stage.edit:
-        if (_r.id == null) return const [];
         return [
           const _EditBadge(),
-          GlassCircle(icon: Icons.delete_outline_rounded, onTap: _delete, semanticLabel: 'Видалити'),
+          if (_r.id != null) _deleteButton(),
         ];
       case _Stage.hub:
         return const [];
     }
   }
+
+  Widget _deleteButton() =>
+      GlassCircle(icon: Icons.delete_outline_rounded, onTap: _delete, semanticLabel: 'Видалити');
 
   List<Widget> _body() {
     switch (_stage) {
@@ -194,7 +222,7 @@ class _RecordFlowState extends State<RecordFlow> {
       case _Stage.hub:
         return _hub();
       case _Stage.emo:
-        return [EmotionsEditor(record: _r, onChanged: _refresh, onAdd: _pick)];
+        return [EmotionsEditor(record: _r, onChanged: _refresh, onAdd: _pick, onReplace: _replace)];
       case _Stage.ego:
       case _Stage.cbt:
         return [
@@ -203,16 +231,19 @@ class _RecordFlowState extends State<RecordFlow> {
             record: _r,
             onChanged: _refresh,
             onPickEmotion: _pick,
+            onReplaceEmotion: _replace,
           ),
         ];
       case _Stage.attrs:
         return [
           if (_r.isEmotionOnly) ...[
-            EmotionsEditor(record: _r, onChanged: _refresh, onAdd: _pick),
+            EmotionsEditor(record: _r, onChanged: _refresh, onAdd: _pick, onReplace: _replace),
             const SizedBox(height: 18),
           ],
           AttrsEditor(record: _r, onChanged: _refresh),
         ];
+      case _Stage.view:
+        return [RecordView(record: _r)];
       case _Stage.edit:
         return _editBlocks();
     }
@@ -260,7 +291,7 @@ class _RecordFlowState extends State<RecordFlow> {
           Padding(
             padding: const EdgeInsets.only(top: 12),
             child: Glass(
-              radius: 22,
+              radius: Dim.rInner,
               padding: const EdgeInsets.all(14),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -295,7 +326,8 @@ class _RecordFlowState extends State<RecordFlow> {
                           onChanged: (v) => _tagInput = v,
                         ),
                       ),
-                      TextButton(onPressed: () => _addTag(_tagInput), child: const Text('Додати')),
+                      const SizedBox(width: 8),
+                      SecondaryButton(label: 'Додати', onTap: () => _addTag(_tagInput)),
                     ],
                   ),
                 ],
@@ -307,9 +339,8 @@ class _RecordFlowState extends State<RecordFlow> {
   }
 
   Widget _workCheck() {
-    final t = Tokens.of(context);
     return Glass(
-      radius: 20,
+      radius: Dim.rInner,
       onTap: () => setState(() => _r.work = !_r.work),
       padding: const EdgeInsets.fromLTRB(8, 8, 16, 8),
       child: Row(
@@ -317,10 +348,6 @@ class _RecordFlowState extends State<RecordFlow> {
           Checkbox(
             value: _r.work,
             onChanged: (v) => setState(() => _r.work = v ?? false),
-            activeColor: t.accent,
-            checkColor: t.onAccent,
-            side: BorderSide(color: t.muted, width: 2),
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
           ),
           const SizedBox(width: 4),
           Expanded(
@@ -386,7 +413,7 @@ class _RecordFlowState extends State<RecordFlow> {
                     if (x.emotion != null) EmotionPill(emotion: x.emotion!),
                 ],
               ),
-        body: EmotionsEditor(record: _r, onChanged: _refresh, onAdd: _pick),
+        body: EmotionsEditor(record: _r, onChanged: _refresh, onAdd: _pick, onReplace: _replace),
       ),
       if (!emoOnly)
         for (final m in kModules)
@@ -402,6 +429,7 @@ class _RecordFlowState extends State<RecordFlow> {
               showHelp: true,
               onChanged: _refresh,
               onPickEmotion: _pick,
+              onReplaceEmotion: _replace,
             ),
           ),
       ExpandBlock(
@@ -430,7 +458,7 @@ class _EditBadge extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = Tokens.of(context);
     return Glass(
-      radius: 20,
+      radius: Dim.rInner,
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
       child: Text('Редагування', style: sans(12, w: 700, color: t.accent)),
     );

@@ -12,7 +12,7 @@ class Glass extends StatelessWidget {
   const Glass({
     super.key,
     required this.child,
-    this.radius = 22,
+    this.radius = Dim.rInner,
     this.padding,
     this.fill,
     this.gradient,
@@ -64,7 +64,7 @@ class GlassCircle extends StatelessWidget {
     required this.icon,
     required this.onTap,
     required this.semanticLabel,
-    this.size = 42,
+    this.size = Dim.iconButton,
     this.tinted = false,
   });
 
@@ -86,8 +86,8 @@ class GlassCircle extends StatelessWidget {
         child: Glass(
           radius: size / 2,
           onTap: onTap,
-          fill: tinted ? withAlphaF(t.accent, 0.26) : null,
-          borderColor: tinted ? withAlphaF(t.accent, 0.5) : null,
+          fill: tinted ? withAlphaF(t.accent, Dim.accentFill) : null,
+          borderColor: tinted ? withAlphaF(t.accent, Dim.accentEdge) : null,
           child: Center(child: Icon(icon, size: size * 0.45, color: t.ink)),
         ),
       ),
@@ -95,29 +95,44 @@ class GlassCircle extends StatelessWidget {
   }
 }
 
-/// Large round glass button in the lower-right corner: next arrow or confirm check.
+/// Large round glass button in the lower-right corner: next arrow, confirm check or a custom [icon].
+/// An untinted one ([tinted] false) is a transparent secondary action such as "edit".
 class Fab extends StatelessWidget {
-  const Fab({super.key, required this.onTap, this.done = false});
+  const Fab({
+    super.key,
+    required this.onTap,
+    this.done = false,
+    this.icon,
+    this.tinted = true,
+    this.semanticLabel,
+  });
 
   final VoidCallback onTap;
   final bool done;
+  final IconData? icon;
+  final bool tinted;
+  final String? semanticLabel;
 
   @override
   Widget build(BuildContext context) {
     final t = Tokens.of(context);
     return Semantics(
       button: true,
-      label: done ? 'Готово' : 'Далі',
+      label: semanticLabel ?? (done ? 'Готово' : 'Далі'),
       child: SizedBox(
-        width: 68,
-        height: 68,
+        width: Dim.fab,
+        height: Dim.fab,
         child: Glass(
-          radius: 34,
+          radius: Dim.fab / 2,
           onTap: onTap,
-          fill: withAlphaF(t.accent, 0.26),
-          borderColor: withAlphaF(t.accent, 0.5),
+          fill: tinted ? withAlphaF(t.accent, Dim.accentFill) : null,
+          borderColor: tinted ? withAlphaF(t.accent, Dim.accentEdge) : null,
           child: Center(
-            child: Icon(done ? Icons.check_rounded : Icons.arrow_forward_rounded, size: 28, color: t.ink),
+            child: Icon(
+              icon ?? (done ? Icons.check_rounded : Icons.arrow_forward_rounded),
+              size: 28,
+              color: t.ink,
+            ),
           ),
         ),
       ),
@@ -157,7 +172,7 @@ void showHelp(BuildContext anchor, String text) {
             child: Material(
               color: Colors.transparent,
               child: Glass(
-                radius: 22,
+                radius: Dim.rInner,
                 blur: 18,
                 padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
                 fill: withAlphaF(t.surf, 0.88),
@@ -174,7 +189,7 @@ void showHelp(BuildContext anchor, String text) {
 
 /// Small round "?" button that explains a block or a screen.
 class HelpButton extends StatelessWidget {
-  const HelpButton({super.key, required this.text, this.size = 42});
+  const HelpButton({super.key, required this.text, this.size = Dim.iconButton});
 
   final String text;
   final double size;

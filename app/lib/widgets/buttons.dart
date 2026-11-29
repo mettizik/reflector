@@ -3,50 +3,137 @@ import 'package:flutter/material.dart';
 import '../theme.dart';
 import 'glass.dart';
 
-/// Main action: accent-tinted glass pill.
-class PrimaryButton extends StatelessWidget {
-  const PrimaryButton({super.key, required this.label, required this.onTap});
+/// Button height: regular matches inputs, small matches chips.
+enum ButtonSize {
+  regular(Dim.buttonH),
+  small(Dim.buttonSmallH);
+
+  const ButtonSize(this.height);
+
+  final double height;
+}
+
+/// Pill-shaped text button shared by all button kinds; [fill] and [border] pick the kind.
+class _PillButton extends StatelessWidget {
+  const _PillButton({
+    required this.label,
+    required this.onTap,
+    required this.size,
+    this.fill,
+    this.border,
+    this.color,
+    this.expand = false,
+    this.glass = true,
+  });
 
   final String label;
   final VoidCallback? onTap;
+  final ButtonSize size;
+  final Color? fill;
+  final Color? border;
+  final Color? color;
+  final bool expand;
+  final bool glass;
 
   @override
   Widget build(BuildContext context) {
     final t = Tokens.of(context);
-    return SizedBox(
-      width: double.infinity,
-      height: 54,
-      child: Glass(
-        radius: 27,
-        onTap: onTap,
-        fill: withAlphaF(t.accent, 0.26),
-        borderColor: withAlphaF(t.accent, 0.5),
-        child: Center(child: Text(label, style: sans(16, w: 700, color: t.ink))),
+    final text = Text(label, style: sans(Dim.buttonFont, w: 700, color: color ?? t.ink));
+    final radius = size.height / 2;
+    final Widget body = glass
+        ? Glass(
+            radius: radius,
+            onTap: onTap,
+            fill: fill,
+            borderColor: border,
+            padding: const EdgeInsets.symmetric(horizontal: Dim.chipPadH + 6),
+            child: Center(widthFactor: expand ? null : 1, child: text),
+          )
+        : GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: onTap,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: Dim.chipPadH),
+              child: Center(widthFactor: 1, child: text),
+            ),
+          );
+    return Semantics(
+      button: true,
+      label: label,
+      child: SizedBox(
+        height: size.height,
+        width: expand ? double.infinity : null,
+        child: body,
       ),
     );
   }
 }
 
-/// Secondary action: plain glass pill.
-class GhostButton extends StatelessWidget {
-  const GhostButton({super.key, required this.label, required this.onTap});
+/// Main action: accent-tinted glass pill.
+class PrimaryButton extends StatelessWidget {
+  const PrimaryButton({
+    super.key,
+    required this.label,
+    required this.onTap,
+    this.size = ButtonSize.regular,
+    this.expand = true,
+  });
 
   final String label;
   final VoidCallback? onTap;
+  final ButtonSize size;
+  final bool expand;
 
   @override
   Widget build(BuildContext context) {
     final t = Tokens.of(context);
-    return SizedBox(
-      height: 50,
-      child: Glass(
-        radius: 25,
-        onTap: onTap,
-        padding: const EdgeInsets.symmetric(horizontal: 22),
-        child: Center(child: Text(label, style: sans(16, w: 700, color: t.ink))),
-      ),
+    return _PillButton(
+      label: label,
+      onTap: onTap,
+      size: size,
+      expand: expand,
+      fill: withAlphaF(t.accent, Dim.accentFill),
+      border: withAlphaF(t.accent, Dim.accentEdge),
     );
   }
+}
+
+/// Secondary action: plain glass pill.
+class SecondaryButton extends StatelessWidget {
+  const SecondaryButton({
+    super.key,
+    required this.label,
+    required this.onTap,
+    this.size = ButtonSize.regular,
+    this.expand = false,
+  });
+
+  final String label;
+  final VoidCallback? onTap;
+  final ButtonSize size;
+  final bool expand;
+
+  @override
+  Widget build(BuildContext context) =>
+      _PillButton(label: label, onTap: onTap, size: size, expand: expand);
+}
+
+/// Transparent action without a fill or an edge, text in the accent colour.
+class GhostButton extends StatelessWidget {
+  const GhostButton({super.key, required this.label, required this.onTap, this.size = ButtonSize.small});
+
+  final String label;
+  final VoidCallback? onTap;
+  final ButtonSize size;
+
+  @override
+  Widget build(BuildContext context) => _PillButton(
+        label: label,
+        onTap: onTap,
+        size: size,
+        glass: false,
+        color: Tokens.of(context).accent,
+      );
 }
 
 class QuietLink extends StatelessWidget {
@@ -77,7 +164,7 @@ class RoundIconButton extends StatelessWidget {
     required this.icon,
     required this.onTap,
     required this.semanticLabel,
-    this.size = 42,
+    this.size = Dim.iconButton,
   });
 
   final IconData icon;

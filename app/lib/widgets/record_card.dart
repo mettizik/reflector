@@ -34,7 +34,7 @@ class RecordCard extends StatelessWidget {
   Widget _plain(BuildContext context) {
     final t = Tokens.of(context);
     return Glass(
-      radius: 26,
+      radius: Dim.rCard,
       onTap: onTap,
       padding: const EdgeInsets.fromLTRB(20, 16, 18, 14),
       child: SizedBox(
@@ -63,7 +63,7 @@ class RecordCard extends StatelessWidget {
         constraints: const BoxConstraints(minHeight: 116),
         padding: const EdgeInsets.fromLTRB(24, 20, 14, 20),
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(34),
+          borderRadius: BorderRadius.circular(Dim.rCard),
           border: Border.all(color: t.edge),
           gradient: LinearGradient(
             begin: const Alignment(-1, -0.3),

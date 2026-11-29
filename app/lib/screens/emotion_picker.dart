@@ -10,8 +10,26 @@ import 'ocean_view.dart';
 
 /// Two-step emotion choice: a rough position on the pleasantness x energy square,
 /// then a word on the map. Returns the chosen emotion or null when cancelled.
-Future<Emotion?> pickEmotion(BuildContext context, {Set<int> pickedIds = const {}}) {
-  return Navigator.of(context).push<Emotion>(
+/// With [current] the square is skipped and the map opens with that word selected.
+Future<Emotion?> pickEmotion(
+  BuildContext context, {
+  Set<int> pickedIds = const {},
+  Emotion? current,
+}) {
+  final navigator = Navigator.of(context);
+  if (current != null) {
+    return navigator.push<Emotion>(
+      MaterialPageRoute(
+        builder: (_) => _OceanScreen(
+          v: current.v,
+          e: current.e,
+          pickedIds: pickedIds,
+          current: current,
+        ),
+      ),
+    );
+  }
+  return navigator.push<Emotion>(
     MaterialPageRoute(builder: (_) => _QuadScreen(pickedIds: pickedIds)),
   );
 }
@@ -100,11 +118,12 @@ class _QuadScreenState extends State<_QuadScreen> {
 }
 
 class _OceanScreen extends StatelessWidget {
-  const _OceanScreen({required this.v, required this.e, required this.pickedIds});
+  const _OceanScreen({required this.v, required this.e, required this.pickedIds, this.current});
 
   final double v;
   final double e;
   final Set<int> pickedIds;
+  final Emotion? current;
 
   @override
   Widget build(BuildContext context) {
@@ -112,7 +131,8 @@ class _OceanScreen extends StatelessWidget {
       body: SafeArea(
         bottom: false,
         child: OceanView(
-          focus: worldPoint(v, e),
+          focus: current == null ? worldPoint(v, e) : Offset(current!.x, current!.y),
+          initial: current,
           pickedIds: pickedIds,
           onBack: () => Navigator.pop(context),
           onConfirm: (emotion) => Navigator.pop(context, emotion),

@@ -186,10 +186,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
     return Container(
       decoration: BoxDecoration(
         color: t.surf,
-        borderRadius: BorderRadius.circular(24),
+        borderRadius: BorderRadius.circular(Dim.rCard),
         border: Border.all(color: t.line, width: 1.5),
       ),
-      child: ClipRRect(borderRadius: BorderRadius.circular(22), child: child),
+      child: ClipRRect(borderRadius: BorderRadius.circular(Dim.rCard - 1.5), child: child),
     );
   }
 }

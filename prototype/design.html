@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Емоції — контроли</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Literata:wght@400;500&family=Manrope:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+<style>
+html,body{height:auto;min-height:100%}
+body{overflow-x:hidden}
+#bg{position:fixed;inset:0;z-index:0;background:var(--bg)}
+#bg[data-bg="warm"],#bg[data-bg="lava"]{background:radial-gradient(120% 55% at 8% 0%,var(--g1),transparent 62%),radial-gradient(100% 50% at 100% 100%,var(--g2),transparent 62%),var(--bg)}
+#bg[data-bg="plain"]{background:var(--bg)}
+#bg[data-bg="vivid"]{background:
+  repeating-linear-gradient(45deg,rgba(255,255,255,.18) 0 18px,transparent 18px 36px),
+  linear-gradient(135deg,#ff7a59,#ffc857 30%,#4cc9a7 60%,#5b8def)}
+#bg[data-bg="split"]{background:linear-gradient(90deg,#14100e 50%,#fff8ef 50%)}
+#bg[data-bg="dots"]{background:radial-gradient(circle,var(--ink) 2px,transparent 2.5px) 0 0/22px 22px,var(--bg)}
+.aura{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:0}
+.demo{position:relative;z-index:1;max-width:440px;margin:0 auto;padding:calc(18px + env(safe-area-inset-top,0px)) 16px 80px;box-sizing:border-box}
+.demo h1{font-family:"Literata",Georgia,serif;font-weight:500;font-size:30px;line-height:1.2;margin:8px 0 4px}
+.demo h2{font-family:"Literata",Georgia,serif;font-weight:500;font-size:22px;margin:38px 0 4px}
+.demo .note{color:var(--muted);font-size:13px;line-height:1.45;margin:0 0 14px}
+.demo .sub{font-size:13px;font-weight:700;color:var(--muted);margin:18px 0 8px}
+.row-w{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.col{display:flex;flex-direction:column;gap:10px}
+.panel{position:sticky;top:8px;z-index:20;border-radius:var(--r-card);padding:14px 16px;background:var(--fill);border:1px solid var(--edge);
+  -webkit-backdrop-filter:blur(var(--glass-blur)) saturate(1.15);backdrop-filter:blur(var(--glass-blur)) saturate(1.15)}
+.panel summary{font-weight:700;cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:center}
+.panel summary::-webkit-details-marker{display:none}
+.panel .ctrl{margin-top:14px}
+.panel label.l{display:flex;justify-content:space-between;font-size:13px;font-weight:700;color:var(--muted);margin:14px 0 6px}
+.panel input[type=range]{width:100%;accent-color:var(--accent)}
+.panel .seg{margin:0}
+.panel-body{max-height:62vh;overflow:auto}
+.sw-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.sw{border-radius:var(--r-inner);border:1px solid var(--edge);padding:10px;font-size:12px;font-weight:600;min-height:64px;display:flex;align-items:flex-end}
+.sw.hue{min-height:44px}
+.demo .btn.fab{position:static;box-shadow:none}
+.demo .sheet{position:static;transform:none}
+.demo .helppop{position:static}
+.demo .bar{position:static;padding:0;min-height:0;background:none}
+.demo .tabs-demo{display:flex;gap:18px;justify-content:center}
+.demo .tabs-demo .tab{pointer-events:auto}
+.demo .mod.t{margin:0}
+.demo .card{margin:0}
+.demo .card.ecard{margin:0}
+.demo .tint-note{font-size:12px;color:var(--muted)}
+.cap{font-size:12px;color:var(--muted);margin-top:6px}
+.size-tag{display:inline-block;font-size:11px;font-weight:700;color:var(--muted);border:1px solid var(--edge);border-radius:8px;padding:1px 6px;margin-left:6px}
+</style>
+</head>
+<body>
+<div id="bg" data-bg="warm"></div>
+<div class="aura" id="aura" aria-hidden="true"></div>
+
+<main class="demo">
+  <h1>Контроли</h1>
+  <p class="note">Усі базові елементи за дизайн-схемою (<code>styles.css</code>, розміри з токенів <code>--chip-h</code>, <code>--btn-h</code> тощо). Натискайте на чіпи, чекбокси й кнопки, щоб побачити стани. Налаштування фону доступні в панелі нижче.</p>
+
+  <details class="panel" id="panel" open>
+    <summary>Тло та тема <span class="size-tag">натисни, щоб згорнути</span></summary>
+    <div class="panel-body">
+      <label class="l"><span>Тема</span></label>
+      <div class="seg" id="theme-seg">
+        <button data-theme="light">Світла</button><button data-theme="dark">Темна</button><button data-theme="system" class="on">Система</button>
+      </div>
+      <label class="l"><span>Тло</span></label>
+      <div class="row-w" id="bg-chips">
+        <button class="chip on" data-bg="warm">Тепле</button>
+        <button class="chip" data-bg="lava">Лава (емоції)</button>
+        <button class="chip" data-bg="plain">Однотонне</button>
+        <button class="chip" data-bg="vivid">Яскраве</button>
+        <button class="chip" data-bg="split">Контраст</button>
+        <button class="chip" data-bg="dots">Крапки</button>
+      </div>
+      <label class="l"><span>Кольори лави (емоції)</span></label>
+      <div class="row-w" id="aura-chips"></div>
+      <label class="l"><span>Яскравість лави</span><b id="v-aura"></b></label>
+      <input type="range" id="r-aura" min="0" max="0.7" step="0.01" value="0.30">
+      <label class="l"><span>Швидкість руху</span><b id="v-speed"></b></label>
+      <input type="range" id="r-speed" min="0" max="3" step="0.1" value="1">
+      <label class="l"><span>Розмиття скла</span><b id="v-blur"></b></label>
+      <input type="range" id="r-blur" min="0" max="30" step="1" value="14">
+    </div>
+  </details>
+
+  <h2>Палітра</h2>
+  <p class="note">Теплі нейтральні токени та похідні від відтінку (чіп, вибраний чіп, текст, смуга).</p>
+  <div class="sw-grid">
+    <div class="sw" style="background:var(--bg)">bg</div>
+    <div class="sw" style="background:var(--surf)">surf</div>
+    <div class="sw" style="background:var(--soft)">soft</div>
+    <div class="sw" style="background:var(--ink);color:var(--bg)">ink</div>
+    <div class="sw" style="background:var(--muted);color:var(--bg)">muted</div>
+    <div class="sw" style="background:var(--line)">line</div>
+    <div class="sw" style="background:var(--accent);color:var(--onaccent)">accent</div>
+    <div class="sw" style="background:var(--fill)">fill</div>
+    <div class="sw" style="background:var(--edge)">edge</div>
+  </div>
+  <div class="sub">Відтінки (фон / вибраний / текст / смуга)</div>
+  <div class="col" id="hues"></div>
+
+  <h2>Типографіка</h2>
+  <div class="col">
+    <div class="serif" style="font-size:30px;line-height:1.2">Заголовок екрана</div>
+    <div class="serif" style="font-size:22px">Підзаголовок розділу</div>
+    <div style="font-size:16px;font-weight:600">Основний текст інтерфейсу, Manrope 16/600</div>
+    <div style="font-size:15px;color:var(--muted);line-height:1.45">Пояснення й другорядний текст, Manrope 15 muted.</div>
+    <div style="font-size:13px;color:var(--muted)">Підпис і час, 13</div>
+  </div>
+
+  <h2>Кнопки</h2>
+  <p class="note">Основна й другорядна: висота 52. Прозора й малі: 40, як чіп.</p>
+  <div class="sub">Звичайні <span class="size-tag">52</span></div>
+  <div class="col">
+    <button class="btn primary">Основна кнопка</button>
+    <button class="btn ghost">Другорядна кнопка</button>
+    <div class="row-w"><button class="btn quiet">Прозора кнопка</button></div>
+    <button class="btn primary" disabled>Основна, вимкнена</button>
+    <button class="btn ghost" disabled>Другорядна, вимкнена</button>
+  </div>
+  <div class="sub">Малі <span class="size-tag">40</span></div>
+  <div class="row-w">
+    <button class="btn primary sm">Основна</button>
+    <button class="btn ghost sm">Другорядна</button>
+    <button class="btn quiet sm">Прозора</button>
+    <button class="btn ghost sm" disabled>Вимкнена</button>
+  </div>
+  <div class="sub">Кругла кнопка в куті <span class="size-tag">68</span></div>
+  <div class="row-w">
+    <button class="btn primary fab" aria-label="Далі"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+    <button class="btn primary fab" aria-label="Готово"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></button>
+    <button class="btn ghost fab" aria-label="Редагувати"><svg viewBox="0 0 24 24"><path d="M4 20l1-4L16.5 4.5a2.1 2.1 0 0 1 3 3L8 19l-4 1zM14.5 6.5l3 3"/></svg></button>
+  </div>
+  <p class="cap">Далі, готово, редагувати (прозора)</p>
+  <div class="sub">Круглі іконки <span class="size-tag">42 / 32</span></div>
+  <div class="row-w">
+    <button class="back" aria-label="Назад"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <button class="back" aria-label="Видалити"><svg viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg></button>
+    <button class="back" id="sample-theme" aria-label="Тема"></button>
+    <button class="qbtn" aria-label="Довідка">?</button>
+  </div>
+  <div class="sub">Навігація <span class="size-tag">58</span></div>
+  <div class="tabs-demo" id="tabs-demo">
+    <button class="tab on" aria-label="Записати"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg></button>
+    <button class="tab" aria-label="Щоденник"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M9 3v4M15 3v4"/></svg></button>
+    <button class="tab" aria-label="Статистика"><svg viewBox="0 0 24 24"><path d="M4 4v16h16"/><path d="M7.5 15l3.5-4 3 3 5-6"/></svg></button>
+  </div>
+  <div class="sub">Посилання</div>
+  <button class="link" style="padding:0">Прибрати цей блок</button>
+
+  <h2>Чіпи</h2>
+  <p class="note">Одна висота 40 для чіпів, тегів, емоцій і кнопок "＋ додати". Великі (емоція з формою): 48.</p>
+  <div class="sub">Нейтральні <span class="size-tag">40</span></div>
+  <div class="row-w" id="neutral-chips">
+    <button class="chip">Робота</button>
+    <button class="chip on">Обрано</button>
+    <button class="chip own">＋ Своє</button>
+    <button class="pill add">＋ Категорія</button>
+    <button class="chip" disabled>Вимкнено</button>
+  </div>
+  <div class="sub">Кольорові (за відтінком) <span class="size-tag">40</span></div>
+  <div class="row-w" id="tint-chips"></div>
+  <div class="sub">Категорії й емоції <span class="size-tag">40</span></div>
+  <div class="row-w" id="pills"></div>
+  <div class="sub">Великі, редактор емоцій <span class="size-tag">48</span></div>
+  <div class="row-w" id="large-pills"></div>
+  <div class="sub">Бейджі (не інтерактивні)</div>
+  <div class="row-w" id="badges"></div>
+
+  <h2>Поля вводу</h2>
+  <div class="col">
+    <input class="line" type="text" placeholder="Однорядкове поле, 52">
+    <div class="own-in" style="margin:0"><input type="text" placeholder="Нова категорія"><button>Додати</button></div>
+    <textarea placeholder="Багаторядкове поле. Коротко опиши ситуацію, яку хочеться зафіксувати"></textarea>
+    <div class="time-row" style="margin:0"><label>Коли це було?</label><div class="dt-group"><input type="date" value="2026-11-29"><input type="time" value="14:30"></div></div>
+    <input class="cu-name" type="text" placeholder="Назва (велике поле)">
+  </div>
+
+  <h2>Чекбокс, перемикач</h2>
+  <div class="col">
+    <label class="chk" style="margin:0"><input type="checkbox"><span class="box"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><span class="txt">Чекбокс вимкнений</span></label>
+    <label class="chk" style="margin:0"><input type="checkbox" checked><span class="box"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><span class="txt">Чекбокс увімкнений</span></label>
+    <label class="chk" style="margin:0"><input type="checkbox" disabled><span class="box"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><span class="txt" style="opacity:.5">Чекбокс недоступний</span></label>
+    <div class="seg" id="seg-demo" style="margin:0"><button class="on">7 днів</button><button>30 днів</button><button>Усе</button></div>
+  </div>
+
+  <h2>Картки</h2>
+  <div class="sub">Запис без емоції</div>
+  <button class="card"><div class="ct">Нарада перенеслася втретє, а я так і не встиг підготувати відповіді.</div>
+    <div class="badges"><span class="badge tint" style="--h:70">★ Пропрацювати</span><span class="badge tint" style="--h:195">КПТ</span></div>
+    <div class="cm cm-time">09:40</div></button>
+  <div class="sub">Запис з емоціями (колір несе зміст)</div>
+  <div id="ecards" class="col"></div>
+  <div class="sub">Блок модуля: згорнутий і розгорнутий</div>
+  <div class="col">
+    <div class="mod t blk" style="--h:285"><button class="blk-head"><span class="mt">Его-стан</span><span class="chev"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></span></button><div class="md">Який внутрішній стан проявлявся</div><div class="ms">Дорослий · Вільний дитячий</div></div>
+    <div class="mod t blk open" style="--h:195"><button class="blk-head"><span class="mt">Ланцюжок КПТ</span><span class="chev"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></span></button>
+      <div class="md">Як ситуація, думки, емоція й поведінка пов’язані між собою</div>
+      <div class="fld" style="margin:14px 0 0"><label>Які думки з’явилися в той момент?</label><textarea placeholder="Що проносилося в голові"></textarea></div></div>
+  </div>
+  <div class="sub">Варіанти вибору (его-стани)</div>
+  <div class="col" id="opts"></div>
+  <div class="sub">Статистика</div>
+  <div class="stat-cards"><div class="sc"><b>12</b><span>записів</span></div><div class="sc"><b>5</b><span>з описом</span></div></div>
+  <div id="bars"></div>
+  <div class="sub">Цитата ситуації</div>
+  <div class="quote">Нарада перенеслася втретє, а я так і не встиг підготувати відповіді.</div>
+  <div class="sub">Верхня панель</div>
+  <div class="bar" style="gap:10px"><span class="editbadge">Редагування</span><div class="dots"><i class="on"></i><i class="on"></i><i></i></div></div>
+  <div class="sub">Шторка вибору слова й підказка</div>
+  <div class="sheet"><div class="sh-top"><div id="sheet-shape"></div><div><h3 class="sh-name">Натхнення</h3><p class="sh-def">Підйом сил і бажання щось робити.</p></div></div>
+    <div class="sh-act"><button class="btn ghost">Обрати інше</button><button class="btn primary">Так, це воно</button></div></div>
+  <div class="helppop" style="margin-top:14px">Підказка до блока: коротке пояснення, що саме тут записувати.</div>
+</main>
+
+<script>
+(function(){
+"use strict";
+function $(s){return document.querySelector(s)}
+function h(tag,cls,txt){var n=document.createElement(tag);if(cls)n.className=cls;if(txt!=null)n.textContent=txt;return n}
+function tint(el,hue){el.classList.add("tint");el.style.setProperty("--h",hue);return el}
+function tChip(el,hue){el.classList.add("t");el.style.setProperty("--h",hue);return el}
+function oklch(l,c,hu){return "oklch("+l+" "+c+" "+hu+")"}
+
+/* Simplified emotion shapes: flower, star, clover, pebble. */
+function shape(kind,col,size){
+  var body={
+    flower:[0,1,2,3,4].map(function(i){var a=i*72*Math.PI/180;return '<circle cx="'+(Math.sin(a)*48).toFixed(1)+'" cy="'+(-Math.cos(a)*48).toFixed(1)+'" r="40"/>'}).join(""),
+    clover:[0,1,2,3].map(function(i){var a=i*90*Math.PI/180;return '<circle cx="'+(Math.sin(a)*44).toFixed(1)+'" cy="'+(-Math.cos(a)*44).toFixed(1)+'" r="46"/>'}).join(""),
+    star:'<polygon stroke-linejoin="round" stroke-width="12" stroke="'+col+'" points="0,-92 24,-30 90,-28 38,12 56,76 0,40 -56,76 -38,12 -90,-28 -24,-30"/>',
+    pebble:'<ellipse cx="0" cy="0" rx="86" ry="72"/>'
+  }[kind];
+  return '<svg width="'+size+'" height="'+size+'" viewBox="-100 -100 200 200" aria-hidden="true" fill="'+col+'">'+body+'</svg>';
+}
+var EMO=[
+  {n:"Натхнення",h:85,col:"oklch(.82 .15 85)",k:"flower"},
+  {n:"Спокій",h:190,col:"oklch(.78 .1 190)",k:"pebble"},
+  {n:"Смуток",h:255,col:"oklch(.7 .1 255)",k:"clover"},
+  {n:"Роздратування",h:25,col:"oklch(.7 .17 25)",k:"star"},
+  {n:"Тривога",h:320,col:"oklch(.72 .13 320)",k:"star"}
+];
+var TAGS=[["Робота",215],["Родина",30],["Друзі",150],["Стосунки",335]];
+
+function emoPill(e,large,removable){
+  var p=h("div","pill"+(large?" lg":"")+(removable?"":" readonly"));
+  var s=h("span");s.innerHTML=shape(e.k,e.col,large?36:28);p.appendChild(s.firstChild);
+  p.appendChild(h("span",null,e.n));tint(p,e.h);
+  if(removable){var x=h("button",null,"×");x.setAttribute("aria-label","Прибрати");x.addEventListener("click",function(ev){ev.stopPropagation();p.remove()});p.appendChild(x)}
+  return p;
+}
+
+/* ---------- Palette hues ---------- */
+[25,85,150,250,350].forEach(function(hu){
+  var row=h("div","sw-grid");row.style.gridTemplateColumns="repeat(4,1fr)";
+  var cells=[["--tb-l","--tb-c","bg"],["--ts-l","--ts-c","вибраний"],["--tf-l","--tf-c","текст"],["--bar-l","--bar-c","смуга"]];
+  cells.forEach(function(c,i){
+    var d=h("div","sw hue",c[2]);
+    d.style.background="oklch(var("+c[0]+") var("+c[1]+") "+hu+")";
+    d.style.color=i===2||i===3?"var(--bg)":"oklch(var(--tf-l) var(--tf-c) "+hu+")";
+    row.appendChild(d);
+  });
+  $("#hues").appendChild(row);
+});
+
+/* ---------- Chips ---------- */
+var tc=$("#tint-chips");
+TAGS.forEach(function(t,i){
+  var b=tChip(h("button","chip"+(i===0?" on":""),"#"+t[0]),t[1]);
+  b.addEventListener("click",function(){b.classList.toggle("on")});tc.appendChild(b);
+});
+var pills=$("#pills");
+TAGS.slice(0,2).forEach(function(t){
+  var p=h("div","pill tag","#"+t[0]);tint(p,t[1]);
+  var x=h("button",null,"×");x.setAttribute("aria-label","Прибрати");x.addEventListener("click",function(){p.remove()});p.appendChild(x);pills.appendChild(p);
+});
+pills.appendChild(emoPill(EMO[0],false,true));
+pills.appendChild(emoPill(EMO[2],false,false));
+pills.appendChild(h("button","pill add","＋ Категорія"));
+var lp=$("#large-pills");
+lp.appendChild(emoPill(EMO[1],true,true));
+lp.appendChild(emoPill(EMO[3],true,true));
+lp.appendChild(h("button","pill add lg","＋ Додати емоцію"));
+var bd=$("#badges");
+[["★ Пропрацювати",70],["КПТ",195],["Дорослий",250]].forEach(function(b){bd.appendChild(tint(h("span","badge",b[0]),b[1]))});
+document.querySelectorAll("#neutral-chips .chip:not(.own):not([disabled])").forEach(function(c){c.addEventListener("click",function(){c.classList.toggle("on")})});
+
+/* ---------- Cards ---------- */
+function ecard(list,title,tags,time){
+  var el=h("button","card ecard");
+  el.style.setProperty("--c1",list[0].col);el.style.setProperty("--c2",list[list.length-1].col);el.style.setProperty("--nc",list[0].col);
+  var body=h("div","ebody"),names=h("div","enames");
+  list.forEach(function(e,i){if(i){var s=h("s",null," & ");names.appendChild(s)}var sp=h("span",null,e.n);sp.style.setProperty("--nc",e.col);names.appendChild(sp)});
+  body.appendChild(names);
+  if(title)body.appendChild(h("div","ct",title));
+  if(tags)body.appendChild(h("div","etags",tags));
+  var bs=h("div","badges");bs.appendChild(tint(h("span","badge","Дорослий"),250));body.appendChild(bs);
+  body.appendChild(h("div","cm cm-time",time));
+  el.appendChild(body);
+  var ic=h("div","eicon"+(list.length>1?" duo":""));
+  ic.innerHTML=list.map(function(e){return shape(e.k,e.col,88)}).join("");
+  el.appendChild(ic);return el;
+}
+var ec=$("#ecards");
+ec.appendChild(ecard([EMO[0]],"Вдалося закрити складну задачу раніше терміну.","#Робота","11:20"));
+ec.appendChild(ecard([EMO[2],EMO[4]],"","","19:05"));
+document.querySelectorAll(".ecard .enames span").forEach(function(sp){sp.style.color="color-mix(in srgb,"+sp.style.getPropertyValue("--nc")+" var(--np),var(--ink))"});
+
+var EGO=[["Дорослий","Тверезо оцінює факти й можливості тут і зараз.",250],["Вільний дитячий","Живі, спонтанні почуття й бажання.",60],["Критичний батьківський","Оцінює, вимагає й картає.",25]];
+EGO.forEach(function(o,i){
+  var b=h("button","opt t"+(i===0?" on":""));b.style.setProperty("--h",o[2]);
+  b.appendChild(h("div","on-t",o[0]));b.appendChild(h("div","on-d",o[1]));
+  b.addEventListener("click",function(){document.querySelectorAll("#opts .opt").forEach(function(x){x.classList.remove("on")});b.classList.add("on")});
+  $("#opts").appendChild(b);
+});
+[["Робота",9,150],["Родина",6,45],["Друзі",3,235]].forEach(function(r){
+  var row=h("div","brow"),lab=h("div","lab"),i=h("i");i.style.background="oklch(var(--bar-l) var(--bar-c) "+r[2]+")";
+  lab.appendChild(i);lab.appendChild(h("span",null,r[0]));row.appendChild(lab);
+  var tr=h("div","track"),f=h("div","fill");f.style.width=(r[1]*10)+"%";f.style.setProperty("--h",r[2]);tr.appendChild(f);row.appendChild(tr);
+  row.appendChild(h("div","n",String(r[1])));$("#bars").appendChild(row);
+});
+$("#sheet-shape").innerHTML=shape("flower","oklch(.82 .15 85)",92);
+
+/* ---------- Segmented controls and nav ---------- */
+function exclusive(sel){
+  var box=$(sel);box.querySelectorAll("button").forEach(function(b){b.addEventListener("click",function(){box.querySelectorAll("button").forEach(function(x){x.classList.remove("on")});b.classList.add("on")})});
+}
+exclusive("#seg-demo");exclusive("#tabs-demo");exclusive("#bg-chips");
+
+/* ---------- Theme ---------- */
+var ICON_MOON='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 13.2A8.5 8.5 0 1 1 10.8 3.5a6.8 6.8 0 0 0 9.7 9.7z"/></svg>';
+var ICON_SUN='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M18.7 5.3l-1.6 1.6M6.9 17.1l-1.6 1.6"/></svg>';
+var THEME_KEY="emo-proto-theme";
+function effective(){var t=document.documentElement.dataset.theme;return t||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light")}
+function paintTheme(){
+  var dark=effective()==="dark",b=$("#sample-theme");b.innerHTML=dark?ICON_SUN:ICON_MOON;
+  document.querySelectorAll("#theme-seg button").forEach(function(x){
+    var cur=document.documentElement.dataset.theme||"system";x.classList.toggle("on",x.dataset.theme===cur);
+  });
+}
+function setTheme(t){
+  if(t==="system")delete document.documentElement.dataset.theme;else document.documentElement.dataset.theme=t;
+  try{if(t==="system")localStorage.removeItem(THEME_KEY);else localStorage.setItem(THEME_KEY,t)}catch(err){}
+  paintTheme();
+}
+try{var saved=localStorage.getItem(THEME_KEY);if(saved==="light"||saved==="dark")document.documentElement.dataset.theme=saved}catch(err){}
+document.querySelectorAll("#theme-seg button").forEach(function(b){b.addEventListener("click",function(){setTheme(b.dataset.theme)})});
+$("#sample-theme").addEventListener("click",function(){setTheme(effective()==="dark"?"light":"dark")});
+paintTheme();
+
+/* ---------- Background: presets and the lava field ---------- */
+var bg=$("#bg"),auraBox=$("#aura"),blobs=[],active={0:true,1:true},speed=1,clock=0,last=0,
+    reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;
+function rnd(a,b){return a+Math.random()*(b-a)}
+function buildAura(){
+  auraBox.textContent="";blobs=[];
+  var cols=EMO.filter(function(e,i){return active[i]});
+  if(!cols.length)return;
+  for(var i=0;i<5;i++){
+    var d=h("i");d.style.setProperty("--c",cols[i%cols.length].col);auraBox.appendChild(d);
+    blobs.push({el:d,size:rnd(.7,1.1),cx:rnd(.15,.85),cy:rnd(.15,.85),ax:rnd(.15,.35),ay:rnd(.12,.3),fx:rnd(.19,.4),fy:rnd(.15,.36),fs:rnd(.28,.5),px:rnd(0,6.28),py:rnd(0,6.28)});
+  }
+}
+function frame(t){
+  var dt=last?(t-last)/1000:0;last=t;clock+=dt*speed;
+  var W=auraBox.clientWidth,H=auraBox.clientHeight;
+  blobs.forEach(function(b){
+    var sz=b.size*W,x=b.cx*W+Math.sin(clock*b.fx+b.px)*b.ax*W+Math.sin(clock*b.fx*2.3+b.py)*b.ax*.3*W;
+    var y=b.cy*H+Math.cos(clock*b.fy+b.py)*b.ay*H+Math.cos(clock*b.fy*1.9+b.px)*b.ay*.3*H;
+    var sc=1+.18*Math.sin(clock*b.fs+b.px);
+    b.el.style.width=sz+"px";b.el.style.transform="translate("+(x-sz/2)+"px,"+(y-sz/2)+"px) scale("+sc+")";
+  });
+  if(!reduce)requestAnimationFrame(frame);
+}
+function syncPreset(){
+  auraBox.style.display=bg.dataset.bg==="lava"?"":"none";
+  buildAura();
+}
+EMO.forEach(function(e,i){
+  var b=tChip(h("button","chip"+(active[i]?" on":""),e.n),e.h);
+  b.addEventListener("click",function(){active[i]=!active[i];b.classList.toggle("on",!!active[i]);buildAura()});
+  $("#aura-chips").appendChild(b);
+});
+$("#bg-chips").querySelectorAll("button").forEach(function(b){b.addEventListener("click",function(){bg.dataset.bg=b.dataset.bg;syncPreset()})});
+function range(id,out,fmt,apply){
+  var r=$(id),o=$(out);
+  function upd(){o.textContent=fmt(+r.value);apply(+r.value)}
+  r.addEventListener("input",upd);upd();
+}
+range("#r-aura","#v-aura",function(v){return Math.round(v*100)+"%"},function(v){document.documentElement.style.setProperty("--aura",v)});
+range("#r-speed","#v-speed",function(v){return v.toFixed(1)+"×"},function(v){speed=v});
+range("#r-blur","#v-blur",function(v){return v+" px"},function(v){document.documentElement.style.setProperty("--glass-blur",v+"px")});
+syncPreset();
+if(!reduce)requestAnimationFrame(frame);else frame(0);
+})();
+</script>
+</body>
+</html>

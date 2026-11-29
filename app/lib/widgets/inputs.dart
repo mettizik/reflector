@@ -7,6 +7,12 @@ import 'glass.dart';
 
 /// Translucent glass text input (multi-line by default).
 class SoftField extends StatelessWidget {
+  static const double _font = 16;
+  static const double _lineHeight = 1.45;
+
+  /// Vertical padding that makes a single-line field as tall as a regular button.
+  static const double _padV = (Dim.fieldH - _font * _lineHeight) / 2;
+
   const SoftField({
     super.key,
     required this.initial,
@@ -30,11 +36,11 @@ class SoftField extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = Tokens.of(context);
     OutlineInputBorder border(Color c, double w) => OutlineInputBorder(
-          borderRadius: BorderRadius.circular(20),
+          borderRadius: BorderRadius.circular(Dim.rInner),
           borderSide: BorderSide(color: c, width: w),
         );
     return ClipRRect(
-      borderRadius: BorderRadius.circular(20),
+      borderRadius: BorderRadius.circular(Dim.rInner),
       child: BackdropFilter(
         filter: ImageFilter.blur(sigmaX: kBlur, sigmaY: kBlur),
         child: TextFormField(
@@ -45,14 +51,14 @@ class SoftField extends StatelessWidget {
           maxLines: maxLines,
           maxLength: maxLength,
           cursorColor: t.accent,
-          style: sans(16, height: 1.45, color: t.ink),
+          style: sans(_font, height: _lineHeight, color: t.ink),
           decoration: InputDecoration(
             hintText: hint,
-            hintStyle: sans(16, color: t.muted, height: 1.45),
+            hintStyle: sans(_font, color: t.muted, height: _lineHeight),
             counterText: '',
             filled: true,
             fillColor: t.fill,
-            contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+            contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: _padV),
             border: border(t.edge, 1),
             enabledBorder: border(t.edge, 1),
             focusedBorder: border(t.accent, 1.5),

@@ -12,8 +12,8 @@ import 'inputs.dart';
 import 'screen_scaffold.dart';
 
 /// Tinted card used as a stage card and as an expandable block.
-class _TintCard extends StatelessWidget {
-  const _TintCard({required this.hue, required this.child, this.onTap});
+class TintCard extends StatelessWidget {
+  const TintCard({super.key, required this.hue, required this.child, this.onTap});
 
   final double hue;
   final Widget child;
@@ -33,7 +33,7 @@ class _TintCard extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(20, 18, 16, 18),
           decoration: BoxDecoration(
             gradient: tint.card,
-            borderRadius: BorderRadius.circular(30),
+            borderRadius: BorderRadius.circular(Dim.rCard),
             border: Border.all(color: t.edge),
           ),
           child: child,
@@ -88,7 +88,7 @@ class ExpandBlock extends StatelessWidget {
         ],
       ),
     );
-    return _TintCard(
+    return TintCard(
       hue: hue,
       onTap: open ? null : (onOpenTap ?? onToggle),
       child: Column(
@@ -127,7 +127,7 @@ class HubCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tint = Tint.of(context, hue);
-    return _TintCard(
+    return TintCard(
       hue: hue,
       onTap: onTap,
       child: Column(
@@ -138,7 +138,7 @@ class HubCard extends StatelessWidget {
               Expanded(child: Text(title, style: sans(16, w: 700, color: tint.fg))),
               if (filled) Text('Змінити', style: sans(13, w: 700, color: tint.fg)),
               const SizedBox(width: 10),
-              HelpButton(text: tip, size: 30),
+              HelpButton(text: tip, size: Dim.iconButtonSmall),
             ],
           ),
           if (summary.isNotEmpty) ...[
@@ -151,13 +151,20 @@ class HubCard extends StatelessWidget {
   }
 }
 
-/// Chosen emotions with their removal crosses and the "add" button.
+/// Chosen emotions: a tap on a chip replaces the emotion, the cross removes it, the button adds one.
 class EmotionsEditor extends StatelessWidget {
-  const EmotionsEditor({super.key, required this.record, required this.onChanged, required this.onAdd});
+  const EmotionsEditor({
+    super.key,
+    required this.record,
+    required this.onChanged,
+    required this.onAdd,
+    required this.onReplace,
+  });
 
   final Record record;
   final VoidCallback onChanged;
   final VoidCallback onAdd;
+  final void Function(int index) onReplace;
 
   @override
   Widget build(BuildContext context) {
@@ -168,15 +175,16 @@ class EmotionsEditor extends StatelessWidget {
         for (var i = 0; i < record.emotions.length; i++)
           if (record.emotions[i].emotion != null)
             EmotionPill(
-              large: true,
+              size: ChipSize.large,
               emotion: record.emotions[i].emotion!,
+              onTap: () => onReplace(i),
               onRemove: () {
                 record.emotions.removeAt(i);
                 onChanged();
               },
             ),
         if (record.emotions.length < kMaxEmotions)
-          AddPill(large: true, label: '＋ додати емоцію', onTap: onAdd),
+          AddPill(size: ChipSize.large, label: '＋ Додати емоцію', onTap: onAdd),
       ],
     );
   }
@@ -190,6 +198,7 @@ class ModuleEditor extends StatefulWidget {
     required this.record,
     required this.onChanged,
     required this.onPickEmotion,
+    required this.onReplaceEmotion,
     this.showHelp = false,
   });
 
@@ -197,6 +206,7 @@ class ModuleEditor extends StatefulWidget {
   final Record record;
   final VoidCallback onChanged;
   final VoidCallback onPickEmotion;
+  final void Function(int index) onReplaceEmotion;
 
   /// Whether the long module explanation is shown above the fields.
   final bool showHelp;
@@ -273,7 +283,8 @@ class _ModuleEditorState extends State<ModuleEditor> {
         padding: const EdgeInsets.only(bottom: 14),
         child: SizedBox(
           width: double.infinity,
-          child: GhostButton(
+          child: SecondaryButton(
+            expand: true,
             label: '＋ Додати ${p.what}',
             onTap: () => setState(() => _opened.add(p.key)),
           ),
@@ -348,13 +359,14 @@ class _ModuleEditorState extends State<ModuleEditor> {
                     if (_r.emotions[i].emotion != null)
                       EmotionPill(
                         emotion: _r.emotions[i].emotion!,
+                        onTap: () => widget.onReplaceEmotion(i),
                         onRemove: () {
                           _r.emotions.removeAt(i);
                           widget.onChanged();
                         },
                       ),
                   if (_r.emotions.length < kMaxEmotions)
-                    AddPill(label: 'Обрати', onTap: widget.onPickEmotion),
+                    AddPill(label: '＋ Обрати', onTap: widget.onPickEmotion),
                 ],
               ),
             ),
@@ -428,16 +440,19 @@ class _AttrsEditorState extends State<AttrsEditor> {
 
   Widget _stamp(IconData icon, String text, VoidCallback onTap) {
     final t = Tokens.of(context);
-    return Glass(
-      radius: 22,
-      onTap: onTap,
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
-      child: Row(
-        children: [
-          Icon(icon, size: 19, color: t.muted),
-          const SizedBox(width: 10),
-          Text(text, style: sans(16, w: 700)),
-        ],
+    return SizedBox(
+      height: Dim.fieldH,
+      child: Glass(
+        radius: Dim.rInner,
+        onTap: onTap,
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        child: Row(
+          children: [
+            Icon(icon, size: 19, color: t.muted),
+            const SizedBox(width: 10),
+            Text(text, style: sans(16, w: 700)),
+          ],
+        ),
       ),
     );
   }
@@ -488,7 +503,7 @@ class _AttrsEditorState extends State<AttrsEditor> {
                     widget.onChanged();
                   },
                 ),
-              if (_adding != g.key) AddPill(label: '＋ своє', onTap: () => setState(() => _adding = g.key)),
+              if (_adding != g.key) AddPill(label: '＋ Своє', onTap: () => setState(() => _adding = g.key)),
             ],
           ),
           if (_adding == g.key)
@@ -506,8 +521,10 @@ class _AttrsEditorState extends State<AttrsEditor> {
                       onChanged: (v) => _word = v,
                     ),
                   ),
-                  TextButton(
-                    onPressed: () {
+                  const SizedBox(width: 8),
+                  SecondaryButton(
+                    label: 'Додати',
+                    onTap: () {
                       final v = _word.trim();
                       setState(() {
                         if (v.isNotEmpty && !sel.contains(v)) sel.add(v);
@@ -517,7 +534,6 @@ class _AttrsEditorState extends State<AttrsEditor> {
                       });
                       widget.onChanged();
                     },
-                    child: const Text('Додати'),
                   ),
                 ],
               ),

@@ -92,6 +92,40 @@ class Tokens {
       Theme.of(context).brightness == Brightness.dark ? dark : light;
 }
 
+/// Shared sizes of the base controls; every widget takes its dimensions from here.
+abstract final class Dim {
+  /// Chips: regular (tags, options) and large (emotions with a shape).
+  static const double chipH = 40;
+  static const double chipLargeH = 48;
+  static const double chipPadH = 16;
+  static const double chipFont = 14;
+  static const double chipShape = 28;
+  static const double chipLargeShape = 36;
+
+  /// Text buttons: regular (primary, secondary, inline with a field) and small.
+  static const double buttonH = 52;
+  static const double buttonSmallH = 40;
+  static const double buttonFont = 15;
+
+  /// Round icon buttons: header, compact, bottom navigation and the main floating one.
+  static const double iconButton = 42;
+  static const double iconButtonSmall = 32;
+  static const double navButton = 58;
+  static const double fab = 68;
+
+  /// Corner radii: big cards and sheets, inner blocks (inputs, rows), badges.
+  static const double rCard = 28;
+  static const double rInner = 20;
+  static const double rBadge = 14;
+
+  /// Single-line input height (equals a regular button).
+  static const double fieldH = buttonH;
+
+  /// Opacity of the accent fill and border of accent glass controls.
+  static const double accentFill = 0.26;
+  static const double accentEdge = 0.5;
+}
+
 /// Tinted colours derived from one hue and adapted to the theme.
 class Tint {
   const Tint({
@@ -204,6 +238,38 @@ ThemeData buildTheme(Brightness b) {
     scaffoldBackgroundColor: t.bg,
     fontFamily: 'Manrope',
     splashFactory: NoSplash.splashFactory,
+    textButtonTheme: TextButtonThemeData(
+      style: TextButton.styleFrom(
+        foregroundColor: t.accent,
+        minimumSize: const Size(0, Dim.buttonSmallH),
+        padding: const EdgeInsets.symmetric(horizontal: Dim.chipPadH),
+        textStyle: sans(Dim.buttonFont, w: 700),
+        shape: const StadiumBorder(),
+      ),
+    ),
+    checkboxTheme: CheckboxThemeData(
+      fillColor: WidgetStateProperty.resolveWith(
+        (s) => s.contains(WidgetState.selected) ? t.accent : Colors.transparent,
+      ),
+      checkColor: WidgetStatePropertyAll(t.onAccent),
+      side: BorderSide(color: t.muted, width: 2),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
+    ),
+    switchTheme: SwitchThemeData(
+      thumbColor: WidgetStateProperty.resolveWith(
+        (s) => s.contains(WidgetState.selected) ? t.onAccent : t.muted,
+      ),
+      trackColor: WidgetStateProperty.resolveWith(
+        (s) => s.contains(WidgetState.selected) ? t.accent : t.soft,
+      ),
+      trackOutlineColor: WidgetStateProperty.resolveWith(
+        (s) => s.contains(WidgetState.selected) ? Colors.transparent : t.line,
+      ),
+    ),
+    dialogTheme: DialogThemeData(
+      backgroundColor: t.surf,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(Dim.rCard)),
+    ),
     pageTransitionsTheme: const PageTransitionsTheme(builders: {
       TargetPlatform.android: SlidePageTransitionsBuilder(),
       TargetPlatform.iOS: SlidePageTransitionsBuilder(),

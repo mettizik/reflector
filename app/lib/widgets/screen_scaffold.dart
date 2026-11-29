@@ -119,7 +119,7 @@ class QuoteBox extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
       decoration: BoxDecoration(
         color: t.fill,
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(Dim.rInner),
         border: Border(left: BorderSide(color: t.line, width: 3)),
       ),
       child: Text(text, style: serif(16, w: 400, height: 1.45)),
@@ -138,7 +138,7 @@ class StageDots extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = Tokens.of(context);
     return Glass(
-      radius: 22,
+      radius: Dim.rInner,
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       child: Row(
         mainAxisSize: MainAxisSize.min,

@@ -9,6 +9,8 @@ import '../theme.dart';
 import '../widgets/buttons.dart';
 import '../widgets/emotion_shape.dart';
 import '../widgets/glass.dart';
+import '../widgets/inputs.dart';
+import '../widgets/pan_inertia.dart';
 
 /// Base map point (before aspect scaling) for the axis values [v], [e].
 Offset worldPoint(double v, double e) {
@@ -29,7 +31,11 @@ class OceanView extends StatefulWidget {
     required this.onConfirm,
     this.onAddOwn,
     this.pickedIds = const {},
+    this.initial,
   });
+
+  /// Word that is selected and centred when the map opens.
+  final Emotion? initial;
 
   /// Lets the user add an emotion of their own; null hides the button.
   final Future<Emotion?> Function()? onAddOwn;
@@ -46,7 +52,7 @@ class OceanView extends StatefulWidget {
   State<OceanView> createState() => _OceanViewState();
 }
 
-class _OceanViewState extends State<OceanView> with SingleTickerProviderStateMixin {
+class _OceanViewState extends State<OceanView> with TickerProviderStateMixin {
   static const double _maxScale = 1.6;
   static const double _stretch = 0.75;
   static const double _side = 64;
@@ -54,12 +60,18 @@ class _OceanViewState extends State<OceanView> with SingleTickerProviderStateMix
   static const double _mini = 56;
   static const double _overscroll = 120;
 
+  /// Distance from the centre of a selected word to the lower edge of its halo (at scale 1).
+  static const double _haloReach = 96;
+  static const double _sheetGap = 16;
+
   static const int _waveTotalMs = 2800;
   static const double _waveSpanMs = 950;
 
   final TransformationController _view = TransformationController();
   late final AnimationController _wave =
       AnimationController(vsync: this, duration: const Duration(milliseconds: _waveTotalMs));
+  late final AnimationController _coast = AnimationController.unbounded(vsync: this)
+    ..addListener(_onCoastTick);
   late final AnimationController _focusCtl =
       AnimationController(vsync: this, duration: const Duration(milliseconds: 800))..addListener(_onFocusTick);
   double _fs0 = 1, _fs1 = 1, _ftx0 = 0, _ftx1 = 0, _fty0 = 0, _fty1 = 0;
@@ -77,6 +89,9 @@ class _OceanViewState extends State<OceanView> with SingleTickerProviderStateMix
   Emotion? _selected;
   Emotion? _shown;
   double _gestureStartScale = 1;
+  bool _pinched = false;
+  double _inertiaLast = 0;
+  PanInertia? _inertia;
 
   double get _ww => kWorld * _sx;
   double get _wh => kWorld * _sy;
@@ -86,6 +101,7 @@ class _OceanViewState extends State<OceanView> with SingleTickerProviderStateMix
 
   @override
   void dispose() {
+    _coast.dispose();
     _focusCtl.dispose();
     _wave.dispose();
     _view.dispose();
@@ -133,6 +149,7 @@ class _OceanViewState extends State<OceanView> with SingleTickerProviderStateMix
 
   /// Slowly moves the map so that [e] sits at the horizontal centre, with room for its description below.
   void _focusOn(Emotion e) {
+    _coast.stop();
     final s1 = math.max(_s, 0.9).clamp(_minScale, _maxScale).toDouble();
     _fs0 = _s;
     _ftx0 = _tx;
@@ -167,7 +184,16 @@ class _OceanViewState extends State<OceanView> with SingleTickerProviderStateMix
       _ready = true;
       _s = 0.9.clamp(_minScale, _maxScale).toDouble();
       _centerOn(widget.focus.dx * _sx, widget.focus.dy * _sy, _s, notify: false);
-      WidgetsBinding.instance.addPostFrameCallback((_) => _playWave());
+      final initial = widget.initial;
+      if (initial != null) {
+        _selected = initial;
+        _shown = initial;
+        _centerOn(initial.x * _sx, initial.y * _sy, _s, notify: false);
+      }
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        _playWave();
+        if (initial != null && mounted) _focusOn(initial);
+      });
     }
     _clamp();
     _view.value = _matrix();
@@ -218,8 +244,36 @@ class _OceanViewState extends State<OceanView> with SingleTickerProviderStateMix
     _focusOn(e);
   }
 
+  void _onScaleStart(ScaleStartDetails d) {
+    _coast.stop();
+    _focusCtl.stop();
+    _gestureStartScale = _s;
+    _pinched = false;
+  }
+
+  /// Lets the map keep drifting after a drag, in proportion to the release speed.
+  void _onScaleEnd(ScaleEndDetails d) {
+    if (_pinched || MediaQuery.disableAnimationsOf(context)) return;
+    final inertia = PanInertia(d.velocity.pixelsPerSecond);
+    if (!inertia.active) return;
+    _inertia = inertia;
+    _inertiaLast = 0;
+    _coast.animateWith(inertia.simulation);
+  }
+
+  void _onCoastTick() {
+    final inertia = _inertia;
+    if (inertia == null) return;
+    final step = inertia.offsetFor(_coast.value - _inertiaLast);
+    _inertiaLast = _coast.value;
+    _tx += step.dx;
+    _ty += step.dy;
+    _apply();
+  }
+
   void _onScale(ScaleUpdateDetails d) {
     if (d.pointerCount > 1) {
+      _pinched = true;
       final ns = (_gestureStartScale * d.scale).clamp(_minScale, _maxScale).toDouble();
       _tx = d.localFocalPoint.dx - (d.localFocalPoint.dx - _tx) * (ns / _s);
       _ty = d.localFocalPoint.dy - (d.localFocalPoint.dy - _ty) * (ns / _s);
@@ -255,9 +309,13 @@ class _OceanViewState extends State<OceanView> with SingleTickerProviderStateMix
                         },
                         child: GestureDetector(
                           behavior: HitTestBehavior.opaque,
-                          onTap: () => setState(() => _selected = null),
-                          onScaleStart: (_) => _gestureStartScale = _s,
+                          onTap: () {
+                            _coast.stop();
+                            setState(() => _selected = null);
+                          },
+                          onScaleStart: _onScaleStart,
                           onScaleUpdate: _onScale,
+                          onScaleEnd: _onScaleEnd,
                           child: Stack(
                             clipBehavior: Clip.none,
                             children: [
@@ -290,7 +348,7 @@ class _OceanViewState extends State<OceanView> with SingleTickerProviderStateMix
                     Positioned(
                       left: 16,
                       right: 16,
-                      top: _vp.height * _focusRow + kDisc / 2 * _focusScale + 26,
+                      top: _vp.height * _focusRow + _haloReach * _focusScale + _sheetGap,
                       child: IgnorePointer(
                         ignoring: _selected == null,
                         child: AnimatedOpacity(
@@ -405,7 +463,7 @@ class _OceanViewState extends State<OceanView> with SingleTickerProviderStateMix
     return SizedBox(
       width: double.infinity,
       child: Glass(
-        radius: 28,
+        radius: Dim.rCard,
         blur: 18,
         fill: withAlphaF(t.surf, 0.88),
         padding: const EdgeInsets.fromLTRB(22, 18, 22, 18),
@@ -438,11 +496,11 @@ class _OwnButton extends StatelessWidget {
     return GestureDetector(
       onTap: onTap,
       child: Container(
-        height: 56,
+        height: Dim.buttonH,
         padding: const EdgeInsets.symmetric(horizontal: 26),
         decoration: BoxDecoration(
           color: t.accent,
-          borderRadius: BorderRadius.circular(28),
+          borderRadius: BorderRadius.circular(Dim.buttonH / 2),
           boxShadow: [BoxShadow(color: t.shadow, blurRadius: 18, offset: const Offset(0, 6))],
         ),
         child: Row(
@@ -450,7 +508,7 @@ class _OwnButton extends StatelessWidget {
           children: [
             Icon(Icons.add_rounded, color: t.onAccent),
             const SizedBox(width: 8),
-            Text('Своя емоція', style: sans(16, w: 700, color: t.onAccent)),
+            Text('Своя емоція', style: sans(Dim.buttonFont, w: 700, color: t.onAccent)),
           ],
         ),
       ),
@@ -479,28 +537,17 @@ class _SearchDialogState extends State<_SearchDialog> {
     ]..sort((a, b) => a.name.compareTo(b.name));
     return Dialog(
       backgroundColor: t.surf,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(Dim.rCard)),
       child: Padding(
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            TextField(
+            LineField(
+              initial: '',
+              hint: 'Знайти слово',
               autofocus: true,
               onChanged: (v) => setState(() => _q = v),
-              style: sans(16, color: t.ink),
-              cursorColor: t.accent,
-              decoration: InputDecoration(
-                hintText: 'Знайти слово',
-                hintStyle: sans(16, color: t.muted),
-                prefixIcon: Icon(Icons.search_rounded, color: t.muted),
-                filled: true,
-                fillColor: t.soft,
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(22),
-                  borderSide: BorderSide.none,
-                ),
-              ),
             ),
             const SizedBox(height: 8),
             ConstrainedBox(

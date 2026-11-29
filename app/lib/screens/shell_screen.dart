@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../models/record.dart';
 import '../services/diary_store.dart';
 import '../services/settings.dart';
+import '../theme.dart';
 import '../widgets/buttons.dart';
 import '../widgets/glass.dart';
 import 'emotion_picker.dart';
@@ -141,7 +142,7 @@ class _ShellScreenState extends State<ShellScreen> {
                     GlassCircle(
                       icon: _tabs[i].$1,
                       semanticLabel: _tabs[i].$2,
-                      size: 58,
+                      size: Dim.navButton,
                       tinted: _tab == i,
                       onTap: () => _selectTab(i),
                     ),
