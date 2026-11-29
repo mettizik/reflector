@@ -124,6 +124,11 @@ abstract final class Dim {
   /// Opacity of the accent fill and border of accent glass controls.
   static const double accentFill = 0.26;
   static const double accentEdge = 0.5;
+
+  /// Disabled controls: text opacity and the faint fill and edge that replace the normal ones.
+  static const double disabledText = 0.5;
+  static const double disabledFill = 0.04;
+  static const double disabledEdge = 0.1;
 }
 
 /// Tinted colours derived from one hue and adapted to the theme.

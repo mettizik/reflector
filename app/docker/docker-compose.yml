@@ -5,6 +5,7 @@ services:
     command: ["bash", "/docker/build.sh"]
     environment:
       APP_NAME: ${APP_NAME:-emotion_app}
+      BUILD_ID: ${BUILD_ID:-}
       APP_ORG: ${APP_ORG:-dev.example}
       APP_LABEL: ${APP_LABEL:-Reflector}
       APP_ID: ${APP_ID:-work.metizik.reflector}
@@ -26,6 +27,7 @@ services:
     command: ["bash", "/docker/build-web.sh"]
     environment:
       APP_NAME: ${APP_NAME:-emotion_app}
+      BUILD_ID: ${BUILD_ID:-}
       APP_ORG: ${APP_ORG:-dev.example}
       APP_LABEL: ${APP_LABEL:-Reflector}
       APP_DESCRIPTION: ${APP_DESCRIPTION:-Щоденник усвідомленості й саморефлексії}
@@ -47,6 +49,7 @@ services:
       - "${PREVIEW_PORT:-8080}:${PREVIEW_PORT:-8080}"
     environment:
       APP_NAME: ${APP_NAME:-emotion_app}
+      BUILD_ID: ${BUILD_ID:-}
       APP_ORG: ${APP_ORG:-dev.example}
       BUILD_MODE: ${BUILD_MODE_WEB:-release}
       PREVIEW_PORT: ${PREVIEW_PORT:-8080}

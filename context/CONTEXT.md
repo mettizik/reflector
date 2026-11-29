@@ -51,7 +51,8 @@ Reflector: застосунок усвідомленості й саморефл
 
 - Тільки в Docker: `app/docker/build.sh` (create, patch-android, analyze, test, `build apk`).
   `CHECKS_ONLY=true` зупиняє після перевірок. Змінні: `APP_ID`, `APP_LABEL`, `APK_NAME`, `APP_NAME`.
-- Тести: 53 (`emotions_test`, `stats_test`, `flow_logic_test`, `design_system_test`, `pan_inertia_test`, `record_view_test`, `features_test`, `catalog_test`, `templates_test`). Прототип перевіряється лише `node --check`.
+- Ідентифікатор збірки: `BUILD_ID` і `BUILD_TIME` (`app/docker/build-id.sh`) передаються як `--dart-define` у APK, вебзбірку й прев'ю; на Cloudflare береться з `CF_PAGES_COMMIT_SHA`. Видно внизу налаштувань (`lib/version.dart`). Локально: `BUILD_ID=$(git describe --always --dirty) docker compose run --rm build-web`.
+- Тести: 60 (`emotions_test`, `stats_test`, `flow_logic_test`, `design_system_test`, `pan_inertia_test`, `record_view_test`, `features_test`, `catalog_test`, `templates_test`, `version_test`). Прототип перевіряється лише `node --check`.
 - Останній APK: `app/dist/reflector*.apk`; старий `emotion_app-release.apk` лишається в `dist/`.
 
 ## Прийняті рішення

@@ -42,6 +42,13 @@ class _TemplateEditorState extends State<TemplateEditor> {
     if (widget.template == null) QuestionDraft(null, ''),
   ];
 
+  /// What is still missing before the template can be saved.
+  List<String> get _missing => [
+        if (_title.trim().isEmpty) 'назву',
+        if (!_questions.any((q) => q.text.trim().isNotEmpty)) 'хоча б одне питання',
+        if (!(_situation || _work || _home)) 'місце показу',
+      ];
+
   bool get _valid =>
       _title.trim().isNotEmpty &&
       (_situation || _work || _home) &&
@@ -196,6 +203,7 @@ class _TemplateEditorState extends State<TemplateEditor> {
                 for (final b in kTemplateBlocks)
                   PillChip(
                     label: b.title,
+                    hue: b.hue,
                     on: _blocks.contains(b.key),
                     onTap: () => setState(
                       () => _blocks.contains(b.key) ? _blocks.remove(b.key) : _blocks.add(b.key),
@@ -204,6 +212,13 @@ class _TemplateEditorState extends State<TemplateEditor> {
               ],
             ),
             const SizedBox(height: 22),
+            if (!_valid) ...[
+              Text(
+                'Щоб зберегти, додай ${_missing.join(', ')}.',
+                style: sans(13, color: t.muted, height: 1.4),
+              ),
+              const SizedBox(height: 10),
+            ],
             PrimaryButton(label: 'Зберегти', onTap: _valid ? _save : null),
             if (widget.template != null) ...[
               const SizedBox(height: 8),

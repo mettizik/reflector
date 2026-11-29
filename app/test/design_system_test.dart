@@ -42,6 +42,32 @@ void main() {
         expect(heights.toSet(), {Dim.chipLargeH});
       });
 
+      testWidgets('a disabled button looks different and ignores taps', (tester) async {
+        var taps = 0;
+        Color labelColor(String label) =>
+            tester.widget<Text>(find.text(label)).style!.color!;
+        await _pump(
+          tester,
+          Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              PrimaryButton(label: 'on', onTap: () => taps++),
+              const PrimaryButton(label: 'off', onTap: null),
+              const GhostButton(label: 'ghost', onTap: null),
+            ],
+          ),
+          b,
+        );
+        final t = Tokens.of(tester.element(find.byType(PrimaryButton).first));
+        expect(labelColor('on'), t.ink);
+        expect(labelColor('off'), isNot(t.ink));
+        expect(labelColor('off').a, lessThan(1));
+        expect(labelColor('ghost'), isNot(t.accent));
+        await tester.tap(find.text('off'));
+        await tester.tap(find.text('on'));
+        expect(taps, 1);
+      });
+
       testWidgets('buttons keep their heights', (tester) async {
         await _pump(
           tester,

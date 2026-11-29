@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../data/modules.dart';
 import '../services/diary_store.dart';
@@ -7,6 +8,7 @@ import '../services/notifications.dart';
 import '../services/settings.dart';
 import '../theme.dart';
 import '../util.dart';
+import '../version.dart';
 import '../widgets/buttons.dart';
 import '../widgets/emotion_shape.dart';
 import 'catalog_screen.dart';
@@ -90,6 +92,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
     Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => screen)).then((_) {
       if (mounted) setState(() {});
     });
+  }
+
+  Future<void> _copyBuild() async {
+    await Clipboard.setData(ClipboardData(text: buildLabel()));
+    _snack('Ідентифікатор збірки скопійовано.');
   }
 
   Future<void> _deleteAll() async {
@@ -266,6 +273,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
             Text(
               'Усі записи зберігаються лише на цьому пристрої.',
               style: sans(13, color: t.muted),
+            ),
+            const SizedBox(height: 14),
+            GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: _copyBuild,
+              child: Text(
+                'Збірка ${buildLabel()}\nТоркнись, щоб скопіювати',
+                style: sans(13, color: t.muted, height: 1.5),
+              ),
             ),
           ],
         ),

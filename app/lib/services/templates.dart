@@ -13,11 +13,11 @@ const int kMaxTemplateTitle = 30;
 const int kMaxQuestionLength = 120;
 
 /// Built-in blocks a template can add to its note, in display order.
-const List<({String key, String title})> kTemplateBlocks = [
-  (key: kBlockEmotions, title: 'Емоції'),
-  (key: 'ego', title: 'Его-стан'),
-  (key: 'cbt', title: 'Ланцюжок КПТ'),
-  (key: kBlockDetails, title: 'Деталі'),
+final List<({String key, String title, double hue})> kTemplateBlocks = [
+  (key: kBlockEmotions, title: 'Емоції', hue: kEmotionHue),
+  (key: 'ego', title: 'Его-стан', hue: moduleByKey('ego').hue),
+  (key: 'cbt', title: 'Ланцюжок КПТ', hue: moduleByKey('cbt').hue),
+  (key: kBlockDetails, title: 'Деталі', hue: kDetailsHue),
 ];
 
 /// Colour hue and shape that make a template recognisable.

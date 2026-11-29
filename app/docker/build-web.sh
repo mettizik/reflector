@@ -2,6 +2,7 @@
 # Builds the installable web app (PWA) and writes it to $OUT/web.
 # Paths default to the Docker layout; cloudflare-build.sh overrides them.
 set -euo pipefail
+source "$(dirname "${BASH_SOURCE[0]}")/build-id.sh"
 
 SRC=${SRC:-/src}
 WORK=${WORK:-/work/project}
@@ -39,7 +40,7 @@ sed -i \
 flutter pub get
 dart run sqflite_common_ffi_web:setup --force
 
-flutter build web "--$BUILD_MODE" --no-web-resources-cdn
+flutter build web "--$BUILD_MODE" --no-web-resources-cdn --dart-define=BUILD_ID="$BUILD_ID" --dart-define=BUILD_TIME="$BUILD_TIME"
 
 rm -rf "$OUT/web" && mkdir -p "$OUT/web"
 cp -r build/web/. "$OUT/web/"

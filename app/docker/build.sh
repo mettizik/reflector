@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Builds the Android APK from /src inside the container and writes it to /out.
 set -euo pipefail
+source "$(dirname "${BASH_SOURCE[0]}")/build-id.sh"
 
 WORK=/work/project
 rm -rf "$WORK" && mkdir -p "$WORK"
@@ -23,7 +24,7 @@ if [ "${CHECKS_ONLY:-false}" = "true" ]; then
   exit 0
 fi
 
-flutter build apk "--$BUILD_MODE"
+flutter build apk "--$BUILD_MODE" --dart-define=BUILD_ID="$BUILD_ID" --dart-define=BUILD_TIME="$BUILD_TIME"
 mkdir -p /out
 cp build/app/outputs/flutter-apk/app-"$BUILD_MODE".apk "/out/$APK_NAME-$BUILD_MODE.apk"
 echo "APK: dist/$APK_NAME-$BUILD_MODE.apk"

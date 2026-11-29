@@ -40,17 +40,32 @@ class _PillButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = Tokens.of(context);
-    final text = Text(label, style: sans(Dim.buttonFont, w: 700, color: color ?? t.ink));
+    final enabled = onTap != null;
+    final text = Text(
+      label,
+      style: sans(
+        Dim.buttonFont,
+        w: 700,
+        color: enabled ? (color ?? t.ink) : withAlphaF(t.muted, Dim.disabledText),
+      ),
+    );
     final Widget content = leading == null
         ? text
-        : Row(mainAxisSize: MainAxisSize.min, children: [leading!, const SizedBox(width: 8), text]);
+        : Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              enabled ? leading! : Opacity(opacity: Dim.disabledText, child: leading),
+              const SizedBox(width: 8),
+              text,
+            ],
+          );
     final radius = size.height / 2;
     final Widget body = glass
         ? Glass(
             radius: radius,
             onTap: onTap,
-            fill: fill,
-            borderColor: border,
+            fill: enabled ? fill : withAlphaF(t.ink, Dim.disabledFill),
+            borderColor: enabled ? border : withAlphaF(t.ink, Dim.disabledEdge),
             padding: const EdgeInsets.symmetric(horizontal: Dim.chipPadH + 6),
             child: Center(widthFactor: expand ? null : 1, child: content),
           )
@@ -64,6 +79,7 @@ class _PillButton extends StatelessWidget {
           );
     return Semantics(
       button: true,
+      enabled: enabled,
       label: label,
       child: SizedBox(
         height: size.height,

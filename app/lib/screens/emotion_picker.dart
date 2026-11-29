@@ -75,14 +75,7 @@ class _QuadScreenState extends State<_QuadScreen> {
     return Scaffold(
       backgroundColor: Colors.transparent,
       body: Backdrop(
-        child: GestureDetector(
-          behavior: HitTestBehavior.translucent,
-          onHorizontalDragEnd: (d) {
-            final v = d.primaryVelocity ?? 0;
-            if (v < -350) _next();
-            if (v > 350) Navigator.pop(context);
-          },
-          child: Stack(
+        child: Stack(
             children: [
               Positioned.fill(
                 child: Column(
@@ -111,7 +104,6 @@ class _QuadScreenState extends State<_QuadScreen> {
             Positioned(right: 20, bottom: pad.bottom + 22, child: Fab(onTap: _next)),
             ],
           ),
-        ),
       ),
     );
   }
