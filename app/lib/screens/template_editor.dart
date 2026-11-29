@@ -178,30 +178,31 @@ class _TemplateEditorState extends State<TemplateEditor> {
                 style: sans(13, color: t.muted),
               ),
             ),
-            if (_home) ...[
-              const SizedBox(height: 14),
-              Text('Додати до нотатки', style: sans(15, w: 700, color: t.ink)),
-              const SizedBox(height: 4),
-              Text(
-                'Вбудовані блоки, які з’являться в нотатці поряд із питаннями шаблону.',
-                style: sans(13, color: t.muted, height: 1.4),
-              ),
-              const SizedBox(height: 10),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  for (final b in kTemplateBlocks)
-                    PillChip(
-                      label: b.title,
-                      on: _blocks.contains(b.key),
-                      onTap: () => setState(
-                        () => _blocks.contains(b.key) ? _blocks.remove(b.key) : _blocks.add(b.key),
-                      ),
+            const SizedBox(height: 14),
+            Text('Додати до нотатки', style: sans(15, w: 700, color: t.ink)),
+            const SizedBox(height: 4),
+            Text(
+              _home
+                  ? 'Вбудовані блоки, які з’являться в нотатці поряд із питаннями шаблону.'
+                  : 'Вбудовані блоки з’являються в нотатці, яку відкриває кнопка на головному екрані. '
+                      'Увімкни цю кнопку вище.',
+              style: sans(13, color: t.muted, height: 1.4),
+            ),
+            const SizedBox(height: 10),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final b in kTemplateBlocks)
+                  PillChip(
+                    label: b.title,
+                    on: _blocks.contains(b.key),
+                    onTap: () => setState(
+                      () => _blocks.contains(b.key) ? _blocks.remove(b.key) : _blocks.add(b.key),
                     ),
-                ],
-              ),
-            ],
+                  ),
+              ],
+            ),
             const SizedBox(height: 22),
             PrimaryButton(label: 'Зберегти', onTap: _valid ? _save : null),
             if (widget.template != null) ...[
