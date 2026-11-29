@@ -4,13 +4,15 @@ import '../data/emotions.dart';
 import '../data/modules.dart';
 import '../models/record.dart';
 import '../services/module_data.dart';
+import '../services/record_view.dart';
 import '../theme.dart';
 import '../util.dart';
 import 'chips.dart';
 import 'emotion_shape.dart';
 import 'glass.dart';
 
-/// Diary card of one record: tinted by its emotions, with the emotion shapes on the right.
+/// Diary card of one record: tinted by its emotions (or by its template when it has none),
+/// with the emotion shapes (or the template shape) on the right.
 class RecordCard extends StatelessWidget {
   const RecordCard({super.key, required this.record, required this.onTap});
 
@@ -25,9 +27,12 @@ class RecordCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final emotions = _emotions;
+    final template = customLook(record);
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
-      child: emotions.isEmpty ? _plain(context) : _tinted(context, emotions),
+      child: emotions.isNotEmpty
+          ? _tinted(context, emotions)
+          : (template?.shape != null ? _templated(context, template!) : _plain(context)),
     );
   }
 
@@ -52,10 +57,40 @@ class RecordCard extends StatelessWidget {
     );
   }
 
-  Widget _tinted(BuildContext context, List<Emotion> emotions) {
+  Widget _tinted(BuildContext context, List<Emotion> emotions) => _card(
+        context,
+        first: emotions.first.color,
+        second: (emotions.length > 1 ? emotions[1] : emotions.first).color,
+        heading: _names(Tokens.of(context), emotions),
+        title: record.isEmotionOnly ? '' : record.title,
+        icon: _icon(emotions),
+      );
+
+  Widget _templated(BuildContext context, ModuleDef module) {
     final t = Tokens.of(context);
-    final first = emotions.first;
-    final second = emotions.length > 1 ? emotions[1] : first;
+    final color = markColor(module.hue);
+    return _card(
+      context,
+      first: color,
+      second: color,
+      heading: Text(
+        module.title,
+        style: sans(17, w: 700, height: 1.3, color: Color.lerp(t.ink, color, t.namePct)),
+      ),
+      title: record.title == module.title ? '' : record.title,
+      icon: ShapeMark(kind: module.shape!, color: color, size: 88),
+    );
+  }
+
+  Widget _card(
+    BuildContext context, {
+    required Color first,
+    required Color second,
+    required Widget heading,
+    required String title,
+    required Widget icon,
+  }) {
+    final t = Tokens.of(context);
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: onTap,
@@ -69,8 +104,8 @@ class RecordCard extends StatelessWidget {
             begin: const Alignment(-1, -0.3),
             end: const Alignment(1, 0.3),
             colors: [
-              withAlphaF(first.color, t.namePct > 0.7 ? 0.13 : 0.16),
-              withAlphaF(second.color, 0.30),
+              withAlphaF(first, t.namePct > 0.7 ? 0.13 : 0.16),
+              withAlphaF(second, 0.30),
             ],
           ),
         ),
@@ -80,11 +115,11 @@ class RecordCard extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  _names(t, emotions),
-                  if (!record.isEmotionOnly && record.title.isNotEmpty)
+                  heading,
+                  if (title.isNotEmpty)
                     Padding(
                       padding: const EdgeInsets.only(top: 3),
-                      child: Text(record.title, style: sans(15, w: 600, height: 1.4), maxLines: 4),
+                      child: Text(title, style: sans(15, w: 600, height: 1.4), maxLines: 4),
                     ),
                   if (record.tags.isNotEmpty) _tags(t),
                   _badges(),
@@ -93,7 +128,7 @@ class RecordCard extends StatelessWidget {
               ),
             ),
             const SizedBox(width: 12),
-            _icon(emotions),
+            icon,
           ],
         ),
       ),
@@ -146,7 +181,7 @@ class RecordCard extends StatelessWidget {
   Widget _badges() {
     final items = <Widget>[];
     if (record.work) items.add(const TintBadge(label: '★ Пропрацювати', hue: kWorkHue));
-    for (final m in kModules) {
+    for (final m in allModules) {
       final data = record.modules[m.key];
       if (data == null || cleanModuleData(m, data).isEmpty) continue;
       final state = m.key == 'ego' ? egoStateByName(data['self']?['state'] ?? '') : null;

@@ -1,5 +1,6 @@
 import '../data/modules.dart';
 import '../models/record.dart';
+import 'module_data.dart';
 
 /// One answered question of a module, ready to be shown read-only.
 class ViewEntry {
@@ -31,10 +32,10 @@ class ViewSection {
 /// Label of the optional clarification of the situation inside a module.
 const String kDetailQuestion = 'Уточнення ситуації';
 
-/// Filled modules of [record] in the order of [kModules]; empty answers are skipped.
+/// Filled modules of [record] in the order of [allModules]; empty answers are skipped.
 List<ViewSection> viewSections(Record record) {
   final out = <ViewSection>[];
-  for (final m in kModules) {
+  for (final m in allModules) {
     final data = record.modules[m.key];
     if (data == null) continue;
     final parts = <ViewPart>[];
@@ -56,6 +57,14 @@ List<ViewSection> viewSections(Record record) {
     if (parts.isNotEmpty) out.add(ViewSection(m, parts));
   }
   return out;
+}
+
+/// First custom module (template) that holds an answer in [record]; it gives the record its look.
+ModuleDef? customLook(Record record) {
+  for (final m in kCustomModules) {
+    if (hasAnyData(m, record.modules[m.key])) return m;
+  }
+  return null;
 }
 
 /// Selected attribute values per group of [kAttrGroups], skipping empty groups.

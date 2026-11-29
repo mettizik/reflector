@@ -4,15 +4,18 @@ import '../data/emotions.dart';
 import '../data/modules.dart';
 import '../models/record.dart';
 import '../services/diary_store.dart';
+import '../services/record_view.dart';
 import '../services/stats.dart';
 import '../theme.dart';
 import '../util.dart';
 import '../widgets/buttons.dart';
 import '../widgets/chips.dart';
+import '../widgets/emotion_shape.dart';
 import '../widgets/record_card.dart';
 
-class _Empty extends StatelessWidget {
-  const _Empty(this.text);
+/// Muted line shown instead of an empty list.
+class EmptyNote extends StatelessWidget {
+  const EmptyNote(this.text, {super.key});
 
   final String text;
 
@@ -35,40 +38,54 @@ class _DayTitle extends StatelessWidget {
       );
 }
 
-/// "Record" tab: entry points and today's records.
+/// "Record" tab: entry points and the latest record.
 class RecordTab extends StatelessWidget {
   const RecordTab({
     super.key,
     required this.store,
     required this.onNewSituation,
     required this.onOpen,
+    required this.modules,
+    required this.onOpenModule,
   });
 
   final DiaryStore store;
   final VoidCallback onNewSituation;
   final void Function(Record) onOpen;
 
+  /// Templates with a button under "Add record".
+  final List<ModuleDef> modules;
+  final void Function(ModuleDef) onOpenModule;
+
   @override
   Widget build(BuildContext context) {
-    final now = DateTime.now();
-    final today = [for (final r in store.records) if (_sameDay(r.ts, now)) r];
+    final latest = store.records.isEmpty ? null : store.records.first;
     final media = MediaQuery.of(context);
     final usable = media.size.height - media.padding.top - media.padding.bottom;
+    final gap = ((usable / 3 - Dim.buttonH) / 2).clamp(0.0, double.infinity);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        SizedBox(
-          height: media.padding.top + usable / 3,
-          child: Padding(
-            padding: EdgeInsets.only(top: media.padding.top),
-            child: Center(child: PrimaryButton(label: 'Додати запис', onTap: onNewSituation)),
-          ),
+        Padding(
+          padding: EdgeInsets.only(top: media.padding.top + gap),
+          child: PrimaryButton(label: 'Додати запис', onTap: onNewSituation),
         ),
-        if (today.isEmpty)
-          const _Empty('Сьогодні ще нічого не записано.')
+        for (final m in modules)
+          Padding(
+            padding: const EdgeInsets.only(top: 10),
+            child: SecondaryButton(
+              label: m.title,
+              leading: moduleMark(m, 22),
+              expand: true,
+              onTap: () => onOpenModule(m),
+            ),
+          ),
+        SizedBox(height: gap),
+        if (latest == null)
+          const EmptyNote('Записів ще немає.')
         else ...[
-          const _DayTitle('Сьогодні'),
-          for (final r in today) RecordCard(record: r, onTap: () => onOpen(r)),
+          const _DayTitle('Останній запис'),
+          RecordCard(record: latest, onTap: () => onOpen(latest)),
         ],
       ],
     );
@@ -151,6 +168,8 @@ class _DiaryTabState extends State<DiaryTab> {
         final e = x.emotion;
         if (e != null && seen.add(e.id) && out.length < 2) out.add(e.color);
       }
+      final template = r.emotions.isEmpty ? customLook(r) : null;
+      if (template != null && out.length < 2) out.add(markColor(template.hue));
     }
     return out;
   }
@@ -193,7 +212,7 @@ class _DiaryTabState extends State<DiaryTab> {
         ),
         _DayTitle(_sameDay(_selected, today) ? 'Сьогодні' : formatDay(_selected)),
         if (records.isEmpty)
-          const _Empty('Немає записів за цей день.')
+          const EmptyNote('Немає записів за цей день.')
         else
           for (final r in records) RecordCard(record: r, onTap: () => widget.onOpen(r)),
       ],
@@ -302,7 +321,7 @@ class _StatsTabState extends State<StatsTab> {
         _section('Категорії', stats.tags(), _BarKind.tag),
         _section('Твої его-стани', stats.egoStates(), _BarKind.ego),
         _section('Де це відбувалося', stats.places(), _BarKind.place),
-        if (sum.records == 0) const _Empty('За цей період записів немає.'),
+        if (sum.records == 0) const EmptyNote('За цей період записів немає.'),
       ],
     );
   }

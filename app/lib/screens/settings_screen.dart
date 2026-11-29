@@ -1,11 +1,16 @@
 import 'package:flutter/material.dart';
 
+import '../data/modules.dart';
 import '../services/diary_store.dart';
+import '../services/features.dart';
 import '../services/notifications.dart';
 import '../services/settings.dart';
 import '../theme.dart';
 import '../util.dart';
 import '../widgets/buttons.dart';
+import '../widgets/emotion_shape.dart';
+import 'catalog_screen.dart';
+import 'template_editor.dart';
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key, required this.settings, required this.store});
@@ -74,6 +79,17 @@ class _SettingsScreenState extends State<SettingsScreen> {
       w.endMin = e;
     });
     await _apply();
+  }
+
+  Future<void> _toggleFeature(Feature f, bool on) async {
+    setState(() => _s.features.set(f, on));
+    await _s.persist();
+  }
+
+  void _open(Widget screen) {
+    Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => screen)).then((_) {
+      if (mounted) setState(() {});
+    });
   }
 
   Future<void> _deleteAll() async {
@@ -160,6 +176,81 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ),
             ],
             const SizedBox(height: 22),
+            for (final screen in FeatureScreen.values) ...[
+              _heading(screen.title, t),
+              _card(
+                t,
+                child: Column(
+                  children: [
+                    for (final f in Feature.on(screen))
+                      SwitchListTile(
+                        value: _s.features.has(f),
+                        onChanged: (v) => _toggleFeature(f, v),
+                        title: Text(f.title, style: sans(16, w: 700, color: t.ink)),
+                        subtitle: Text(f.description, style: sans(13, color: t.muted, height: 1.4)),
+                      ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 14),
+            ],
+            const SizedBox(height: 10),
+            Text(
+              'Вимкнене зникає з екрана, а вже збережені дані лишаються. Власні шаблони обирають '
+              'екран у своїх налаштуваннях. Якщо вимкнути все, запис стане простим нотатником.',
+              style: sans(13, color: t.muted, height: 1.45),
+            ),
+            const SizedBox(height: 22),
+            _heading('Власні шаблони', t),
+            _card(
+              t,
+              child: Column(
+                children: [
+                  for (final tpl in _s.templates.items)
+                    ListTile(
+                      onTap: () => _open(TemplateEditor(settings: _s, template: tpl)),
+                      leading: moduleMark(tpl.toModule(), 28),
+                      title: Text(tpl.title, style: sans(16, w: 700, color: t.ink)),
+                      subtitle: Text(templatePlacement(tpl), style: sans(13, color: t.muted)),
+                      trailing: Icon(Icons.chevron_right_rounded, color: t.muted),
+                    ),
+                  ListTile(
+                    onTap: () => _open(TemplateEditor(settings: _s)),
+                    leading: Icon(Icons.add_rounded, color: t.accent),
+                    title: Text('Новий шаблон', style: sans(16, w: 700, color: t.accent)),
+                    subtitle: Text(
+                      'Свої питання для запису, «Опрацювання» чи головного екрана.',
+                      style: sans(13, color: t.muted),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 22),
+            _heading('Списки', t),
+            _card(
+              t,
+              child: Column(
+                children: [
+                  for (final (key, title) in _lists)
+                    ListTile(
+                      onTap: () => _open(CatalogScreen(
+                        settings: _s,
+                        store: widget.store,
+                        listKey: key,
+                        title: title,
+                      )),
+                      title: Text(title, style: sans(16, w: 700, color: t.ink)),
+                      subtitle: Text(
+                        '${_s.catalog.items(key).length} шт.',
+                        style: sans(13, color: t.muted),
+                      ),
+                      trailing: Icon(Icons.chevron_right_rounded, color: t.muted),
+                    ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 22),
             _card(
               t,
               child: Column(
@@ -181,6 +272,17 @@ class _SettingsScreenState extends State<SettingsScreen> {
       ),
     );
   }
+
+  /// Editable lists: categories first, then every attribute group.
+  static final List<(String, String)> _lists = [
+    (kCategoriesKey, 'Категорії'),
+    for (final g in kAttrGroups) (g.key, g.title),
+  ];
+
+  Widget _heading(String text, Tokens t) => Padding(
+        padding: const EdgeInsets.fromLTRB(4, 0, 0, 10),
+        child: Text(text, style: sans(15, w: 700, color: t.muted)),
+      );
 
   Widget _card(Tokens t, {required Widget child}) {
     return Container(

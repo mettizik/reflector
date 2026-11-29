@@ -268,17 +268,6 @@ class Db {
     return [for (final r in rows) r['name'] as String];
   }
 
-  /// Додає категорію й повертає її збережену форму (без урахування регістру).
-  static Future<String> addCategory(String name) async {
-    final db = await _open();
-    final wanted = name.trim();
-    for (final known in await categories()) {
-      if (known.toLowerCase() == wanted.toLowerCase()) return known;
-    }
-    await db.insert('categories', {'name': wanted});
-    return wanted;
-  }
-
   static Future<void> deleteAll() async {
     final db = await _open();
     await db.transaction((txn) async {

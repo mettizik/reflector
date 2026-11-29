@@ -18,20 +18,20 @@ final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await initDbPlatform();
-  final settings = await AppSettings.load();
-  await CustomEmotions.load();
   final store = DiaryStore();
   await store.load();
-  await NotificationService.init(onOpenCheckin: () => _openEmotionFlow(store));
+  final settings = await AppSettings.load(legacyCategories: store.legacyCategories);
+  await CustomEmotions.load();
+  await NotificationService.init(onOpenCheckin: () => _openEmotionFlow(store, settings));
   runApp(EmotionApp(settings: settings, store: store));
   if (settings.notificationsOn) {
     unawaited(NotificationService.reschedule(settings));
   }
 }
 
-void _openEmotionFlow(DiaryStore store) {
+void _openEmotionFlow(DiaryStore store, AppSettings settings) {
   final context = navigatorKey.currentContext;
-  if (context != null) unawaited(startEmotionRecord(context, store));
+  if (context != null) unawaited(startEmotionRecord(context, store, settings));
 }
 
 class EmotionApp extends StatelessWidget {

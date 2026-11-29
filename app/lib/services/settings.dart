@@ -1,6 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'catalog.dart';
+import 'features.dart';
+import 'templates.dart';
+
 /// Вікно дня, у якому приходить одне випадкове сповіщення.
 class PingWindow {
   PingWindow({
@@ -19,7 +23,15 @@ class PingWindow {
 }
 
 class AppSettings extends ChangeNotifier {
-  AppSettings._(this._prefs, this.notificationsOn, this.windows, this.themeMode);
+  AppSettings._(
+    this._prefs,
+    this.notificationsOn,
+    this.windows,
+    this.themeMode,
+    this.features,
+    this.catalog,
+    this.templates,
+  );
 
   final SharedPreferences _prefs;
   bool notificationsOn;
@@ -28,7 +40,12 @@ class AppSettings extends ChangeNotifier {
   /// Chosen colour theme; follows the system until the user switches it.
   ThemeMode themeMode;
 
-  static Future<AppSettings> load() async {
+  final Features features;
+  final Catalog catalog;
+  final Templates templates;
+
+  /// [legacyCategories] are the categories stored by older versions; they seed the catalog once.
+  static Future<AppSettings> load({List<String> legacyCategories = const []}) async {
     final prefs = await SharedPreferences.getInstance();
     PingWindow w(String key, String title, int s, int e) => PingWindow(
           key: key,
@@ -51,12 +68,23 @@ class AppSettings extends ChangeNotifier {
         'dark' => ThemeMode.dark,
         _ => ThemeMode.system,
       },
+      Features.load(prefs),
+      Catalog.load(prefs, legacyCategories: legacyCategories),
+      Templates.load(prefs),
     );
   }
 
   Future<void> setTheme(ThemeMode mode) async {
     themeMode = mode;
     await _prefs.setString('theme', mode.name);
+    notifyListeners();
+  }
+
+  /// Saves features, catalog and templates and tells the listeners.
+  Future<void> persist() async {
+    await features.save(_prefs);
+    await catalog.save(_prefs);
+    await templates.save(_prefs);
     notifyListeners();
   }
 

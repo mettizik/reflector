@@ -2,11 +2,13 @@ import 'package:flutter/material.dart';
 
 import '../data/modules.dart';
 import '../models/record.dart';
+import '../services/catalog.dart';
 import '../services/module_data.dart';
 import '../theme.dart';
 import '../util.dart';
 import 'buttons.dart';
 import 'chips.dart';
+import 'emotion_shape.dart';
 import 'glass.dart';
 import 'inputs.dart';
 import 'screen_scaffold.dart';
@@ -54,6 +56,7 @@ class ExpandBlock extends StatelessWidget {
     required this.body,
     this.summary,
     this.onOpenTap,
+    this.leading,
   });
 
   final String title;
@@ -70,6 +73,9 @@ class ExpandBlock extends StatelessWidget {
   /// Replaces the default "expand" action of the collapsed block.
   final VoidCallback? onOpenTap;
 
+  /// Mark shown before the title.
+  final Widget? leading;
+
   @override
   Widget build(BuildContext context) {
     final t = Tokens.of(context);
@@ -79,6 +85,7 @@ class ExpandBlock extends StatelessWidget {
       onTap: open ? onToggle : (onOpenTap ?? onToggle),
       child: Row(
         children: [
+          if (leading != null) ...[leading!, const SizedBox(width: 10)],
           Expanded(child: Text(title, style: sans(16, w: 700, color: tint.fg))),
           AnimatedRotation(
             turns: open ? 0.5 : 0,
@@ -115,6 +122,7 @@ class HubCard extends StatelessWidget {
     required this.onTap,
     this.summary = '',
     this.filled = false,
+    this.leading,
   });
 
   final String title;
@@ -123,6 +131,9 @@ class HubCard extends StatelessWidget {
   final String summary;
   final bool filled;
   final VoidCallback onTap;
+
+  /// Mark shown before the title.
+  final Widget? leading;
 
   @override
   Widget build(BuildContext context) {
@@ -135,6 +146,7 @@ class HubCard extends StatelessWidget {
         children: [
           Row(
             children: [
+              if (leading != null) ...[leading!, const SizedBox(width: 10)],
               Expanded(child: Text(title, style: sans(16, w: 700, color: tint.fg))),
               if (filled) Text('Змінити', style: sans(13, w: 700, color: tint.fg)),
               const SizedBox(width: 10),
@@ -145,6 +157,56 @@ class HubCard extends StatelessWidget {
             const SizedBox(height: 8),
             Text(summary, style: sans(14, w: 600, height: 1.4)),
           ],
+        ],
+      ),
+    );
+  }
+}
+
+/// Heading of a module screen: its mark and name.
+class ModuleTitle extends StatelessWidget {
+  const ModuleTitle(this.module, {super.key, this.text});
+
+  final ModuleDef module;
+
+  /// Replaces the module title.
+  final String? text;
+
+  @override
+  Widget build(BuildContext context) {
+    final mark = moduleMark(module, 34);
+    return Row(
+      children: [
+        if (mark != null) ...[mark, const SizedBox(width: 12)],
+        Expanded(child: Text(text ?? module.title, style: serif(26, height: 1.2))),
+      ],
+    );
+  }
+}
+
+/// Checkbox row that marks a record for working through later.
+class WorkCheck extends StatelessWidget {
+  const WorkCheck({super.key, required this.value, required this.onChanged});
+
+  final bool value;
+  final ValueChanged<bool> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return Glass(
+      radius: Dim.rInner,
+      onTap: () => onChanged(!value),
+      padding: const EdgeInsets.fromLTRB(8, 8, 16, 8),
+      child: Row(
+        children: [
+          Checkbox(value: value, onChanged: (v) => onChanged(v ?? false)),
+          const SizedBox(width: 4),
+          Expanded(
+            child: Text(
+              'Хочу повернутися до цієї ситуації пізніше й розібрати її докладніше.',
+              style: sans(15, height: 1.45),
+            ),
+          ),
         ],
       ),
     );
@@ -200,6 +262,9 @@ class ModuleEditor extends StatefulWidget {
     required this.onPickEmotion,
     required this.onReplaceEmotion,
     this.showHelp = false,
+    this.showQuote = false,
+    this.work = false,
+    this.all = false,
   });
 
   final ModuleDef module;
@@ -210,6 +275,15 @@ class ModuleEditor extends StatefulWidget {
 
   /// Whether the long module explanation is shown above the fields.
   final bool showHelp;
+
+  /// Whether the situation text is quoted above the fields (for modules that do not quote it).
+  final bool showQuote;
+
+  /// Edits the work parts of the module instead of the situation parts.
+  final bool work;
+
+  /// Edits every part of the module, whichever screen it belongs to.
+  final bool all;
 
   @override
   State<ModuleEditor> createState() => _ModuleEditorState();
@@ -231,10 +305,11 @@ class _ModuleEditorState extends State<ModuleEditor> {
       .values
       .any((v) => v.trim().isNotEmpty);
 
-  bool get _filled {
-    final d = _r.modules[_m.key];
-    return d != null && cleanModuleData(_m, d).isNotEmpty;
-  }
+  List<PartDef> get _parts => widget.all ? _m.parts : (widget.work ? _m.workParts : _m.situationParts);
+
+  bool get _filled => widget.all
+      ? hasAnyData(_m, _r.modules[_m.key])
+      : hasData(_m, _r.modules[_m.key], work: widget.work);
 
   @override
   Widget build(BuildContext context) {
@@ -242,11 +317,13 @@ class _ModuleEditorState extends State<ModuleEditor> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        if (widget.showHelp && _m.help != null)
+        if (widget.showHelp && _m.help != null && !widget.work)
           Padding(
             padding: const EdgeInsets.only(bottom: 14),
             child: Text(_m.help!, style: sans(14, color: t.muted, height: 1.5)),
           ),
+        if (widget.showQuote && !_m.showSituation)
+          QuoteBox(_r.title.isEmpty ? 'Запис без опису' : _r.title),
         if (_m.showSituation) ...[
           QuoteBox(_r.title.isEmpty ? 'Запис без опису' : _r.title),
           Padding(
@@ -261,13 +338,17 @@ class _ModuleEditorState extends State<ModuleEditor> {
             ),
           ),
         ],
-        for (final p in _m.parts) _part(p),
+        for (final p in _parts) _part(p),
         if (_filled)
           Center(
             child: QuietLink(
               label: 'Прибрати цей блок',
               onTap: () {
-                _r.modules.remove(_m.key);
+                final data = _r.modules[_m.key];
+                for (final p in _parts) {
+                  data?.remove(p.key);
+                }
+                if (data != null && data.isEmpty) _r.modules.remove(_m.key);
                 widget.onChanged();
               },
             ),
@@ -278,7 +359,7 @@ class _ModuleEditorState extends State<ModuleEditor> {
 
   Widget _part(PartDef p) {
     final t = Tokens.of(context);
-    if (p.what != null && !_opened.contains(p.key) && !_has(p)) {
+    if (p.what != null && !widget.work && !_opened.contains(p.key) && !_has(p)) {
       return Padding(
         padding: const EdgeInsets.only(bottom: 14),
         child: SizedBox(
@@ -296,7 +377,7 @@ class _ModuleEditorState extends State<ModuleEditor> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          if (_m.parts.length > 1) Text(p.label, style: serif(19)),
+          if (_parts.length > 1) Text(p.label, style: serif(19)),
           if (p.help != null)
             Padding(
               padding: const EdgeInsets.only(top: 6),
@@ -394,9 +475,10 @@ class _ModuleEditorState extends State<ModuleEditor> {
 
 /// Date, time and the three expandable attribute groups.
 class AttrsEditor extends StatefulWidget {
-  const AttrsEditor({super.key, required this.record, required this.onChanged});
+  const AttrsEditor({super.key, required this.record, required this.catalog, required this.onChanged});
 
   final Record record;
+  final Catalog catalog;
   final VoidCallback onChanged;
 
   @override
@@ -480,6 +562,7 @@ class _AttrsEditorState extends State<AttrsEditor> {
   Widget _group(AttrGroup g) {
     final sel = _r.attrs.putIfAbsent(g.key, () => <String>[]);
     final open = _open.contains(g.key);
+    final options = widget.catalog.items(g.key);
     return ExpandBlock(
       title: g.title,
       hue: g.hue,
@@ -493,7 +576,7 @@ class _AttrsEditorState extends State<AttrsEditor> {
             spacing: 8,
             runSpacing: 8,
             children: [
-              for (final o in [...g.options, ...sel.where((x) => !g.options.contains(x))])
+              for (final o in [...options, ...sel.where((x) => !options.contains(x))])
                 PillChip(
                   label: o,
                   hue: g.hue,

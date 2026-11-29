@@ -1,4 +1,5 @@
 import '../data/emotions.dart';
+import '../data/modules.dart' show kCategoriesKey;
 
 /// Emotion attached to a record: stable word id plus axis values at the time of saving.
 class EmotionRef {
@@ -101,6 +102,20 @@ class Record {
         'mods': modules,
         'attrs': attrs,
       };
+
+  /// Renames [from] to [to] in the category list or in the attribute group [group].
+  /// Returns true when the record changed.
+  bool relabel(String group, String from, String to) {
+    final list = group == kCategoriesKey ? tags : attrs[group];
+    final i = list?.indexOf(from) ?? -1;
+    if (list == null || i < 0) return false;
+    if (list.contains(to)) {
+      list.removeAt(i);
+    } else {
+      list[i] = to;
+    }
+    return true;
+  }
 
   /// Deep copy used for editing without touching the stored instance.
   Record copy() => Record.fromJson(id ?? 0, toJson())..id = id;

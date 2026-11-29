@@ -6,17 +6,17 @@ import 'db.dart';
 /// In-memory view of the diary backed by the database.
 class DiaryStore extends ChangeNotifier {
   List<Record> _records = [];
-  List<String> _categories = [];
+  List<String> _legacyCategories = [];
 
   /// All records, newest first.
   List<Record> get records => _records;
 
-  /// User-defined category names.
-  List<String> get categories => _categories;
+  /// Categories kept by older versions in the database; only used to seed the catalog.
+  List<String> get legacyCategories => _legacyCategories;
 
   Future<void> load() async {
     _records = await Db.records();
-    _categories = await Db.categories();
+    _legacyCategories = await Db.categories();
     notifyListeners();
   }
 
@@ -33,11 +33,12 @@ class DiaryStore extends ChangeNotifier {
     await load();
   }
 
-  /// Adds a category and returns its stored spelling.
-  Future<String> addCategory(String name) async {
-    final stored = await Db.addCategory(name);
+  /// Renames a category or an attribute value in every record that uses it.
+  Future<void> relabel(String group, String from, String to) async {
+    for (final r in _records) {
+      if (r.relabel(group, from, to)) await Db.save(r);
+    }
     await load();
-    return stored;
   }
 
   Future<void> deleteAll() async {

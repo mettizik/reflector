@@ -3,6 +3,8 @@
 // A module consists of parts; each part is a list of fields. Explanations live in
 // placeholders and in the help popovers, not in headings.
 
+import 'emotions.dart' show ShapeKind;
+
 /// Transactional-analysis ego state with its explanation and colour hue.
 class EgoState {
   const EgoState(this.name, this.hue, this.description);
@@ -44,7 +46,15 @@ class FieldDef {
 }
 
 class PartDef {
-  const PartDef(this.key, this.label, this.fields, {this.what, this.help});
+  const PartDef(
+    this.key,
+    this.label,
+    this.fields, {
+    this.what,
+    this.help,
+    this.inSituation = true,
+    this.inWork = false,
+  });
 
   final String key;
   final String label;
@@ -53,6 +63,10 @@ class PartDef {
   /// Name shown in the "add / change" button; null for the main part.
   final String? what;
   final String? help;
+
+  /// Where the part is filled: in the situation, on the work screen, or in both.
+  final bool inSituation;
+  final bool inWork;
 }
 
 class ModuleDef {
@@ -66,6 +80,9 @@ class ModuleDef {
     this.help,
     this.tip = '',
     this.showSituation = false,
+    this.workLabel,
+    this.home = false,
+    this.shape,
   });
 
   final String key;
@@ -79,6 +96,21 @@ class ModuleDef {
   final String tip;
   final bool showSituation;
   final List<PartDef> parts;
+
+  /// Label of the module button on the work screen; defaults to [title].
+  final String? workLabel;
+
+  /// True when the module also has a button on the main screen that starts a note of its own.
+  final bool home;
+
+  /// Shape that, with [hue], makes the module recognisable; custom modules have one.
+  final ShapeKind? shape;
+
+  String get buttonLabel => workLabel ?? title;
+
+  List<PartDef> get situationParts => [for (final p in parts) if (p.inSituation) p];
+
+  List<PartDef> get workParts => [for (final p in parts) if (p.inWork) p];
 }
 
 /// Hue of the emotions block (it is edited on its own screen, not by fields).
@@ -100,6 +132,7 @@ const List<ModuleDef> kModules = [
     title: 'Его-стан',
     description: 'Який внутрішній стан проявлявся: батьківський, дорослий чи дитячий',
     hue: 285,
+    workLabel: 'Бажаний его-стан',
     tip: 'Его-стан — звичний спосіб думати, відчувати й поводитися, який вмикається в конкретний момент: '
         'батьківський, дорослий або дитячий. Можна позначити свій стан, стан іншої людини та бажаний.',
     help: 'Его-стан — звичний спосіб думати, відчувати й поводитися, який вмикається в '
@@ -117,7 +150,7 @@ const List<ModuleDef> kModules = [
         FieldDef('note', FieldType.text, 'Чому так здалося й у чому це проявлялося?',
             hint: 'Слова, тон, поведінка, на що ти спирався в оцінці.'),
       ]),
-      PartDef('wish', 'Бажаний его-стан', what: 'бажаний его-стан',
+      PartDef('wish', 'Бажаний его-стан', what: 'бажаний его-стан', inSituation: false, inWork: true,
           help: 'Бажаний его-стан — той, з якого хотілося б реагувати. '
               'Це орієнтир, а не оцінка того, що було.',
           [
@@ -137,7 +170,7 @@ const List<ModuleDef> kModules = [
         'що ти відчув(ла) і що було далі.',
     showSituation: true,
     parts: [
-      PartDef('main', 'Ланцюжок', [
+      PartDef('main', 'Ланцюжок', inWork: true, [
         FieldDef('thoughts', FieldType.text, 'Які думки з’явилися в той момент?',
             hint: 'Що проносилося в голові, навіть якщо це здається неважливим.'),
         FieldDef('emo', FieldType.emotion, 'Яку емоцію це викликало?',
@@ -149,7 +182,13 @@ const List<ModuleDef> kModules = [
   ),
 ];
 
-ModuleDef moduleByKey(String key) => kModules.firstWhere((m) => m.key == key);
+/// Modules built from the user's templates; filled by `Templates`.
+final List<ModuleDef> kCustomModules = [];
+
+/// Built-in modules followed by the custom ones.
+List<ModuleDef> get allModules => [...kModules, ...kCustomModules];
+
+ModuleDef moduleByKey(String key) => allModules.firstWhere((m) => m.key == key);
 
 /// Expandable group of attribute chips on the details screen.
 class AttrGroup {
@@ -167,7 +206,10 @@ const List<AttrGroup> kAttrGroups = [
   AttrGroup('where', 'Місце', 235, ['Вдома', 'На роботі', 'Надворі', 'У дорозі', 'У гостях']),
 ];
 
-/// Categories offered before the user has created any.
+/// Key of the category list in the editable catalog (attribute groups use their own keys).
+const String kCategoriesKey = 'categories';
+
+/// Categories offered before the user has changed them.
 const List<String> kDefaultCategories = [
   'Робота', 'Родина', 'Друзі', 'Стосунки', 'Здоров’я', 'Навчання', 'Дім', 'Гроші',
 ];

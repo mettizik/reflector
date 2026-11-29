@@ -24,6 +24,7 @@ class _PillButton extends StatelessWidget {
     this.color,
     this.expand = false,
     this.glass = true,
+    this.leading,
   });
 
   final String label;
@@ -34,11 +35,15 @@ class _PillButton extends StatelessWidget {
   final Color? color;
   final bool expand;
   final bool glass;
+  final Widget? leading;
 
   @override
   Widget build(BuildContext context) {
     final t = Tokens.of(context);
     final text = Text(label, style: sans(Dim.buttonFont, w: 700, color: color ?? t.ink));
+    final Widget content = leading == null
+        ? text
+        : Row(mainAxisSize: MainAxisSize.min, children: [leading!, const SizedBox(width: 8), text]);
     final radius = size.height / 2;
     final Widget body = glass
         ? Glass(
@@ -47,7 +52,7 @@ class _PillButton extends StatelessWidget {
             fill: fill,
             borderColor: border,
             padding: const EdgeInsets.symmetric(horizontal: Dim.chipPadH + 6),
-            child: Center(widthFactor: expand ? null : 1, child: text),
+            child: Center(widthFactor: expand ? null : 1, child: content),
           )
         : GestureDetector(
             behavior: HitTestBehavior.opaque,
@@ -106,6 +111,7 @@ class SecondaryButton extends StatelessWidget {
     required this.onTap,
     this.size = ButtonSize.regular,
     this.expand = false,
+    this.leading,
   });
 
   final String label;
@@ -113,9 +119,12 @@ class SecondaryButton extends StatelessWidget {
   final ButtonSize size;
   final bool expand;
 
+  /// Small mark shown before the label.
+  final Widget? leading;
+
   @override
   Widget build(BuildContext context) =>
-      _PillButton(label: label, onTap: onTap, size: size, expand: expand);
+      _PillButton(label: label, onTap: onTap, size: size, expand: expand, leading: leading);
 }
 
 /// Transparent action without a fill or an edge, text in the accent colour.

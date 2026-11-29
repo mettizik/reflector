@@ -99,25 +99,38 @@ class LineField extends StatelessWidget {
 }
 
 /// Asks for a single line of text; returns null when cancelled or empty.
-Future<String?> askLine(BuildContext context, {required String title, required String hint}) {
+Future<String?> askLine(
+  BuildContext context, {
+  required String title,
+  required String hint,
+  String initial = '',
+  String action = 'Додати',
+}) {
   return showDialog<String>(
     context: context,
-    builder: (_) => _LineDialog(title: title, hint: hint),
+    builder: (_) => _LineDialog(title: title, hint: hint, initial: initial, action: action),
   );
 }
 
 class _LineDialog extends StatefulWidget {
-  const _LineDialog({required this.title, required this.hint});
+  const _LineDialog({
+    required this.title,
+    required this.hint,
+    required this.initial,
+    required this.action,
+  });
 
   final String title;
   final String hint;
+  final String initial;
+  final String action;
 
   @override
   State<_LineDialog> createState() => _LineDialogState();
 }
 
 class _LineDialogState extends State<_LineDialog> {
-  String _value = '';
+  late String _value = widget.initial;
 
   void _submit() => Navigator.pop(context, _value.trim().isEmpty ? null : _value.trim());
 
@@ -128,7 +141,7 @@ class _LineDialogState extends State<_LineDialog> {
       backgroundColor: t.surf,
       title: Text(widget.title, style: serif(20)),
       content: LineField(
-        initial: '',
+        initial: widget.initial,
         hint: widget.hint,
         maxLength: 30,
         autofocus: true,
@@ -136,7 +149,7 @@ class _LineDialogState extends State<_LineDialog> {
       ),
       actions: [
         TextButton(onPressed: () => Navigator.pop(context), child: const Text('Скасувати')),
-        TextButton(onPressed: _submit, child: const Text('Додати')),
+        TextButton(onPressed: _submit, child: Text(widget.action)),
       ],
     );
   }
