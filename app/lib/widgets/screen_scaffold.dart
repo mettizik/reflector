@@ -14,6 +14,7 @@ class FlowScaffold extends StatelessWidget {
     this.actions = const [],
     this.center,
     this.fab,
+    this.onSwipe,
   });
 
   final VoidCallback onBack;
@@ -31,6 +32,9 @@ class FlowScaffold extends StatelessWidget {
   /// Floating button in the lower-right corner.
   final Widget? fab;
 
+  /// Called with 1 for a swipe to the left (forward) and -1 for a swipe to the right (back).
+  final void Function(int direction)? onSwipe;
+
   @override
   Widget build(BuildContext context) {
     final pad = MediaQuery.paddingOf(context);
@@ -46,9 +50,19 @@ class FlowScaffold extends StatelessWidget {
           child: Stack(
             children: [
               Positioned.fill(
-                child: SingleChildScrollView(
-                  padding: EdgeInsets.fromLTRB(20, pad.top + 76, 20, pad.bottom + 130),
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: children),
+                child: GestureDetector(
+                  behavior: HitTestBehavior.translucent,
+                  onHorizontalDragEnd: onSwipe == null
+                      ? null
+                      : (d) {
+                          final v = d.primaryVelocity ?? 0;
+                          if (v < -350) onSwipe!(1);
+                          if (v > 350) onSwipe!(-1);
+                        },
+                  child: SingleChildScrollView(
+                    padding: EdgeInsets.fromLTRB(20, pad.top + 76, 20, pad.bottom + 130),
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: children),
+                  ),
                 ),
               ),
               Positioned(

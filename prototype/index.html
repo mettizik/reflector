@@ -408,6 +408,7 @@ textarea:focus,input.line:focus,.own-in input:focus{border-color:var(--accent);o
 #s-quad>.bar{position:absolute;left:0;right:0;top:0;z-index:5;background:none;padding-top:calc(12px + env(safe-area-inset-top,0px));pointer-events:none}
 #s-quad>.bar>*{pointer-events:auto}
 #s-quad .q-wrap{padding-top:70px}
+#s-sit textarea{min-height:200px}
 </style>
 </head>
 <body>
@@ -417,7 +418,7 @@ textarea:focus,input.line:focus,.own-in input:focus{border-color:var(--accent);o
   <section class="screen active hastabs" id="s-home">
     <div class="home-top"></div>
     <div class="hist">
-      <div class="home-cta"><button class="btn primary" id="newsit">Зафіксувати ситуацію</button></div>
+      <div class="home-cta"><button class="btn primary" id="newsit">Додати запис</button></div>
       <div id="today"></div>
     </div>
   </section>
@@ -872,7 +873,9 @@ function renderTags(box){
   box.appendChild(strip);
   if(!S.tagOpen)return;
   var panel=h("div","tagpanel");
-  var free=S.tags.filter(function(t){return c.tags.indexOf(t)<0});
+  var DEFAULT_TAGS=["Робота","Родина","Друзі","Стосунки","Здоров’я","Навчання","Дім","Гроші"];
+  var pool=DEFAULT_TAGS.concat(S.tags.filter(function(t){return DEFAULT_TAGS.indexOf(t)<0}));
+  var free=pool.filter(function(t){return c.tags.indexOf(t)<0});
   if(free.length){
     var chips=h("div","chips");
     free.forEach(function(t){
@@ -1061,7 +1064,7 @@ function editModule(m,el){
   function has(p){var d=c.mods[m.k];return !!d&&Object.keys(d[p.k]||{}).some(function(x){return String(d[p.k][x]||"").trim()})}
   if(m.help&&!S.flow)body.appendChild(h("p","help",m.help));
   if(m.showSituation){
-    var q=h("div","quote");q.textContent=c.title||"Ситуація без опису";body.appendChild(q);
+    var q=h("div","quote");q.textContent=c.title||"Запис без опису";body.appendChild(q);
     var dw=h("div","fld"),dt=document.createElement("textarea"),dp={k:"main"},df={k:"detail"};
     dw.appendChild(h("label",null,"Уточнення ситуації"));dt.value=get(dp,df);
     dt.addEventListener("input",function(){set(dp,df,dt.value)});dw.appendChild(dt);body.appendChild(dw);
@@ -1119,7 +1122,7 @@ function finishSit(){
   cleanMods(c);c.title=c.title.trim();
   if(c.kind==="emo")c.title=c.emo.map(function(e){return e.name}).join(" + ");
   var has=c.title||c.emo.length||Object.keys(c.mods).length,i=S.sits.indexOf(c);
-  if(has){if(!c.title)c.title="Ситуація без назви";if(i<0)S.sits.unshift(c)}
+  if(has){if(!c.title)c.title="Запис без назви";if(i<0)S.sits.unshift(c)}
   else if(i>=0)S.sits.splice(i,1);
   persist();S.cur=null;S.flow=null;renderLists();go("home");
 }
@@ -1513,7 +1516,7 @@ $("#step-next").addEventListener("click",function(){
   showStage();
 });
 $("#sit-del").addEventListener("click",function(){
-  if(!confirm("Видалити ситуацію?"))return;
+  if(!confirm("Видалити запис?"))return;
   var i=S.sits.indexOf(S.cur);if(i>=0)S.sits.splice(i,1);
   persist();S.cur=null;renderLists();go("home");
 });

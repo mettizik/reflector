@@ -167,6 +167,11 @@ const List<AttrGroup> kAttrGroups = [
   AttrGroup('where', 'Місце', 235, ['Вдома', 'На роботі', 'Надворі', 'У дорозі', 'У гостях']),
 ];
 
+/// Categories offered before the user has created any.
+const List<String> kDefaultCategories = [
+  'Робота', 'Родина', 'Друзі', 'Стосунки', 'Здоров’я', 'Навчання', 'Дім', 'Гроші',
+];
+
 const double kWhereHue = 235;
 const double kWorkHue = 70;
 

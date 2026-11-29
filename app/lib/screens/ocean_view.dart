@@ -60,6 +60,10 @@ class _OceanViewState extends State<OceanView> with SingleTickerProviderStateMix
   final TransformationController _view = TransformationController();
   late final AnimationController _wave =
       AnimationController(vsync: this, duration: const Duration(milliseconds: _waveTotalMs));
+  late final AnimationController _focusCtl =
+      AnimationController(vsync: this, duration: const Duration(milliseconds: 800))..addListener(_onFocusTick);
+  double _fs0 = 1, _fs1 = 1, _ftx0 = 0, _ftx1 = 0, _fty0 = 0, _fty1 = 0;
+  double _focusScale = 0.9;
   Map<int, double> _delays = {};
   Offset _waveDir = Offset.zero;
   Size _vp = Size.zero;
@@ -72,7 +76,6 @@ class _OceanViewState extends State<OceanView> with SingleTickerProviderStateMix
   bool _ready = false;
   Emotion? _selected;
   Emotion? _shown;
-  ({double s, Offset c})? _saved;
   double _gestureStartScale = 1;
 
   double get _ww => kWorld * _sx;
@@ -83,6 +86,7 @@ class _OceanViewState extends State<OceanView> with SingleTickerProviderStateMix
 
   @override
   void dispose() {
+    _focusCtl.dispose();
     _wave.dispose();
     _view.dispose();
     super.dispose();
@@ -106,26 +110,50 @@ class _OceanViewState extends State<OceanView> with SingleTickerProviderStateMix
     if (visible.isEmpty) return;
     final tmin = visible.reduce(math.min);
     final span = math.max(1.0, visible.reduce(math.max) - tmin);
-    _delays = {
-      for (final e in words) e.id: math.min(1400.0, math.max(0.0, (proj[e.id]! - tmin) / span) * _waveSpanMs),
-    };
-    _waveDir = dir;
+    setState(() {
+      _delays = {
+        for (final e in words) e.id: math.min(1400.0, math.max(0.0, (proj[e.id]! - tmin) / span) * _waveSpanMs),
+      };
+      _waveDir = dir;
+    });
     _wave.forward(from: 0);
   }
 
   /// Own emotion: the user adds a word, the map centres on it and it gets selected.
+  /// Row of the map on which a selected word is held, as a share of the viewport height.
+  static const double _focusRow = 0.34;
+
+  void _onFocusTick() {
+    final k = Curves.easeInOutCubic.transform(_focusCtl.value);
+    _s = _fs0 + (_fs1 - _fs0) * k;
+    _tx = _ftx0 + (_ftx1 - _ftx0) * k;
+    _ty = _fty0 + (_fty1 - _fty0) * k;
+    _apply();
+  }
+
+  /// Slowly moves the map so that [e] sits at the horizontal centre, with room for its description below.
+  void _focusOn(Emotion e) {
+    final s1 = math.max(_s, 0.9).clamp(_minScale, _maxScale).toDouble();
+    _fs0 = _s;
+    _ftx0 = _tx;
+    _fty0 = _ty;
+    _fs1 = s1;
+    _ftx1 = _vp.width / 2 - e.x * _sx * s1;
+    _fty1 = _vp.height * _focusRow - e.y * _sy * s1;
+    _focusScale = s1;
+    _focusCtl.forward(from: 0);
+  }
+
   Future<void> _addOwn() async {
     final add = widget.onAddOwn;
     if (add == null) return;
     final e = await add();
     if (e == null || !mounted) return;
     setState(() {
-      _centerOn(e.x * _sx, e.y * _sy, 1.0.clamp(_minScale, _maxScale).toDouble(), notify: false);
-      _clamp();
-      _view.value = _matrix();
       _selected = e;
       _shown = e;
     });
+    _focusOn(e);
   }
 
   void _layout(Size vp) {
@@ -181,29 +209,13 @@ class _OceanViewState extends State<OceanView> with SingleTickerProviderStateMix
     _apply();
   }
 
-  void _zoomCentre(double f) => _zoomAt(Offset(_vp.width / 2, _vp.height / 2), _s * f);
-
-  void _overview() {
-    final centre = Offset(_vp.width / 2, _vp.height / 2);
-    if (_s > _minScale * 1.5) {
-      _saved = (s: _s, c: Offset((centre.dx - _tx) / _s, (centre.dy - _ty) / _s));
-      _zoomAt(centre, _minScale);
-      return;
-    }
-    final v = _saved;
-    if (v != null) {
-      _centerOn(v.c.dx, v.c.dy, v.s);
-    } else {
-      _zoomAt(centre, 0.9);
-    }
-  }
-
   void _select(Emotion e) {
     if (widget.pickedIds.contains(e.id)) return;
     setState(() {
       _selected = e;
       _shown = e;
     });
+    _focusOn(e);
   }
 
   void _onScale(ScaleUpdateDetails d) {
@@ -243,6 +255,7 @@ class _OceanViewState extends State<OceanView> with SingleTickerProviderStateMix
                         },
                         child: GestureDetector(
                           behavior: HitTestBehavior.opaque,
+                          onTap: () => setState(() => _selected = null),
                           onScaleStart: (_) => _gestureStartScale = _s,
                           onScaleUpdate: _onScale,
                           child: Stack(
@@ -267,46 +280,37 @@ class _OceanViewState extends State<OceanView> with SingleTickerProviderStateMix
                       ),
                     ),
                     Positioned(right: 12, top: _barH + 4, child: _miniMap(t)),
-                    Positioned(
-                      right: 12,
-                      top: _barH + 4 + _mini + 14,
-                      child: Column(
-                        children: [
-                          RoundIconButton(
-                            icon: Icons.add_rounded,
-                            semanticLabel: 'Наблизити',
-                            onTap: () => _zoomCentre(1.3),
-                          ),
-                          const SizedBox(height: 8),
-                          RoundIconButton(
-                            icon: Icons.remove_rounded,
-                            semanticLabel: 'Віддалити',
-                            onTap: () => _zoomCentre(1 / 1.3),
-                          ),
-                          const SizedBox(height: 8),
-                          RoundIconButton(
-                            icon: Icons.zoom_out_map_rounded,
-                            semanticLabel: 'Показати все',
-                            onTap: _overview,
-                          ),
-                          if (widget.onAddOwn != null) ...[
-                            const SizedBox(height: 8),
-                            RoundIconButton(
-                              icon: Icons.add_reaction_outlined,
-                              semanticLabel: 'Додати свою емоцію',
-                              onTap: _addOwn,
-                            ),
-                          ],
-                        ],
+                    if (widget.onAddOwn != null && _selected == null)
+                      Positioned(
+                        left: 0,
+                        right: 0,
+                        bottom: 22,
+                        child: Center(child: _OwnButton(onTap: _addOwn)),
                       ),
-                    ),
-                    AnimatedPositioned(
-                      duration: const Duration(milliseconds: 280),
-                      curve: Curves.easeOut,
-                      left: 12,
-                      right: 12,
-                      bottom: _selected != null ? 12 : -380,
-                      child: _sheet(t),
+                    Positioned(
+                      left: 16,
+                      right: 16,
+                      top: _vp.height * _focusRow + kDisc / 2 * _focusScale + 26,
+                      child: IgnorePointer(
+                        ignoring: _selected == null,
+                        child: AnimatedOpacity(
+                          opacity: _selected != null ? 1 : 0,
+                          duration: const Duration(milliseconds: 300),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              _sheet(t),
+                              const SizedBox(height: 18),
+                              Fab(
+                                onTap: () {
+                                  final sel = _selected;
+                                  if (sel != null) widget.onConfirm(sel);
+                                },
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
                     ),
                   ],
                 ),
@@ -321,8 +325,25 @@ class _OceanViewState extends State<OceanView> with SingleTickerProviderStateMix
 
   Widget _topBar(Tokens t) => Padding(
         padding: const EdgeInsets.fromLTRB(14, 12, 14, 0),
-        child: Align(alignment: Alignment.centerLeft, child: BackCircle(onTap: widget.onBack)),
+        child: Row(
+          children: [
+            BackCircle(onTap: widget.onBack),
+            const Spacer(),
+            RoundIconButton(icon: Icons.search_rounded, semanticLabel: 'Пошук', onTap: _search),
+          ],
+        ),
       );
+
+  /// Finds a word by its text and selects it on the map.
+  Future<void> _search() async {
+    final e = await showDialog<Emotion>(context: context, builder: (_) => const _SearchDialog());
+    if (e == null || !mounted) return;
+    setState(() {
+      _selected = widget.pickedIds.contains(e.id) ? null : e;
+      _shown = e;
+    });
+    if (_selected != null) _focusOn(e);
+  }
 
   List<Widget> _wordWidgets() {
     final words = allEmotions();
@@ -381,53 +402,125 @@ class _OceanViewState extends State<OceanView> with SingleTickerProviderStateMix
   Widget _sheet(Tokens t) {
     final s = _shown;
     if (s == null) return const SizedBox.shrink();
-    return Glass(
-      radius: 30,
-      blur: 18,
-      fill: withAlphaF(t.surf, 0.84),
-      padding: const EdgeInsets.fromLTRB(18, 18, 18, 16),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Row(
-            children: [
-              EmotionShape(emotion: s, size: 92),
-              const SizedBox(width: 16),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(s.name, style: serif(28, height: 1.1)),
-                    const SizedBox(height: 6),
-                    Text(s.def, style: sans(15, color: t.muted, height: 1.45)),
-                  ],
+    return SizedBox(
+      width: double.infinity,
+      child: Glass(
+        radius: 28,
+        blur: 18,
+        fill: withAlphaF(t.surf, 0.88),
+        padding: const EdgeInsets.fromLTRB(22, 18, 22, 18),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(s.name, textAlign: TextAlign.center, style: serif(26, height: 1.15)),
+            const SizedBox(height: 8),
+            Text(
+              s.def,
+              textAlign: TextAlign.center,
+              style: sans(15, color: t.muted, height: 1.45),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Opaque pill that opens the "add own emotion" screen.
+class _OwnButton extends StatelessWidget {
+  const _OwnButton({required this.onTap});
+
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Tokens.of(context);
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        height: 56,
+        padding: const EdgeInsets.symmetric(horizontal: 26),
+        decoration: BoxDecoration(
+          color: t.accent,
+          borderRadius: BorderRadius.circular(28),
+          boxShadow: [BoxShadow(color: t.shadow, blurRadius: 18, offset: const Offset(0, 6))],
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(Icons.add_rounded, color: t.onAccent),
+            const SizedBox(width: 8),
+            Text('Своя емоція', style: sans(16, w: 700, color: t.onAccent)),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Text search over all words; pops with the chosen emotion.
+class _SearchDialog extends StatefulWidget {
+  const _SearchDialog();
+
+  @override
+  State<_SearchDialog> createState() => _SearchDialogState();
+}
+
+class _SearchDialogState extends State<_SearchDialog> {
+  String _q = '';
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Tokens.of(context);
+    final query = _q.trim().toLowerCase();
+    final found = [
+      for (final e in allEmotions())
+        if (query.isEmpty || e.name.toLowerCase().contains(query)) e,
+    ]..sort((a, b) => a.name.compareTo(b.name));
+    return Dialog(
+      backgroundColor: t.surf,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(
+              autofocus: true,
+              onChanged: (v) => setState(() => _q = v),
+              style: sans(16, color: t.ink),
+              cursorColor: t.accent,
+              decoration: InputDecoration(
+                hintText: 'Знайти слово',
+                hintStyle: sans(16, color: t.muted),
+                prefixIcon: Icon(Icons.search_rounded, color: t.muted),
+                filled: true,
+                fillColor: t.soft,
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(22),
+                  borderSide: BorderSide.none,
                 ),
               ),
-            ],
-          ),
-          const SizedBox(height: 16),
-          Row(
-            children: [
-              Expanded(
-                child: GhostButton(
-                  label: 'Обрати інше',
-                  onTap: () => setState(() => _selected = null),
-                ),
+            ),
+            const SizedBox(height: 8),
+            ConstrainedBox(
+              constraints: const BoxConstraints(maxHeight: 360),
+              child: ListView.builder(
+                shrinkWrap: true,
+                itemCount: found.length,
+                itemBuilder: (context, i) {
+                  final e = found[i];
+                  return ListTile(
+                    dense: true,
+                    leading: EmotionShape(emotion: e, size: 28),
+                    title: Text(e.name, style: sans(16, w: 600, color: t.ink)),
+                    onTap: () => Navigator.pop(context, e),
+                  );
+                },
               ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: PrimaryButton(
-                  label: 'Так, це воно',
-                  onTap: () {
-                    final sel = _selected;
-                    if (sel != null) widget.onConfirm(sel);
-                  },
-                ),
-              ),
-            ],
-          ),
-        ],
+            ),
+          ],
+        ),
       ),
     );
   }

@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
 import 'data/custom_emotions.dart';
@@ -57,7 +58,20 @@ class EmotionApp extends StatelessWidget {
           GlobalWidgetsLocalizations.delegate,
           GlobalCupertinoLocalizations.delegate,
         ],
-        builder: (context, child) => WebFrame(child: child ?? const SizedBox()),
+        builder: (context, child) {
+          final dark = Theme.of(context).brightness == Brightness.dark;
+          final bg = dark ? Tokens.dark.bg : Tokens.light.bg;
+          final icons = dark ? Brightness.light : Brightness.dark;
+          return AnnotatedRegion<SystemUiOverlayStyle>(
+            value: SystemUiOverlayStyle(
+              statusBarColor: Colors.transparent,
+              statusBarIconBrightness: icons,
+              systemNavigationBarColor: bg,
+              systemNavigationBarIconBrightness: icons,
+            ),
+            child: WebFrame(child: child ?? const SizedBox()),
+          );
+        },
         home: ShellScreen(store: store, settings: settings),
       ),
     );

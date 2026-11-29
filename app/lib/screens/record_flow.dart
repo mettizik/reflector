@@ -59,7 +59,7 @@ class _RecordFlowState extends State<RecordFlow> {
 
   Future<void> _delete() async {
     final navigator = Navigator.of(context);
-    if (!await confirm(context, 'Видалити ситуацію?')) return;
+    if (!await confirm(context, 'Видалити запис?')) return;
     await widget.store.delete(_r);
     navigator.pop();
   }
@@ -139,8 +139,18 @@ class _RecordFlowState extends State<RecordFlow> {
       center: _dots(),
       actions: _actions(),
       fab: Fab(done: _isDone, onTap: _next),
+      onSwipe: _editing ? null : _swipe,
       children: _body(),
     );
+  }
+
+  /// Swipe left goes forward (never saves), swipe right goes back.
+  void _swipe(int direction) {
+    if (direction > 0) {
+      if (_stage != _Stage.attrs) _next();
+    } else {
+      _back();
+    }
   }
 
   bool get _isDone => _stage != _Stage.sit && _stage != _Stage.hub;
@@ -214,6 +224,8 @@ class _RecordFlowState extends State<RecordFlow> {
         SoftField(
           initial: _r.title,
           hint: kSituationHint,
+          minLines: 7,
+          maxLines: 14,
           onChanged: (v) => _r.title = v,
         ),
         const SizedBox(height: 14),
@@ -223,7 +235,11 @@ class _RecordFlowState extends State<RecordFlow> {
       ];
 
   Widget _tags() {
-    final free = [for (final c in widget.store.categories) if (!_r.tags.contains(c)) c];
+    final pool = <String>[...kDefaultCategories];
+    for (final c in widget.store.categories) {
+      if (!pool.any((p) => p.toLowerCase() == c.toLowerCase())) pool.add(c);
+    }
+    final free = [for (final c in pool) if (!_r.tags.contains(c)) c];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [

@@ -57,10 +57,17 @@ class _QuadScreenState extends State<_QuadScreen> {
     return Scaffold(
       backgroundColor: Colors.transparent,
       body: Backdrop(
-        child: Stack(
-          children: [
-            Positioned.fill(
-              child: Column(
+        child: GestureDetector(
+          behavior: HitTestBehavior.translucent,
+          onHorizontalDragEnd: (d) {
+            final v = d.primaryVelocity ?? 0;
+            if (v < -350) _next();
+            if (v > 350) Navigator.pop(context);
+          },
+          child: Stack(
+            children: [
+              Positioned.fill(
+                child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   Text('Який це стан?', style: serif(28)),
@@ -84,7 +91,8 @@ class _QuadScreenState extends State<_QuadScreen> {
               child: BackCircle(onTap: () => Navigator.pop(context)),
             ),
             Positioned(right: 20, bottom: pad.bottom + 22, child: Fab(onTap: _next)),
-          ],
+            ],
+          ),
         ),
       ),
     );

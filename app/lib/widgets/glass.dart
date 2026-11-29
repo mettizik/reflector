@@ -214,13 +214,13 @@ class Backdrop extends StatelessWidget {
     final t = Tokens.of(context);
     return Stack(
       children: [
+        Positioned.fill(child: ColoredBox(color: t.bg)),
         Positioned.fill(
           child: DecoratedBox(
             decoration: BoxDecoration(
-              color: t.bg,
               gradient: RadialGradient(
                 center: const Alignment(-0.9, -1.05),
-                radius: 1.25,
+                radius: 0.95,
                 colors: [t.glow1, withAlphaF(t.glow1, 0)],
               ),
             ),
@@ -231,7 +231,7 @@ class Backdrop extends StatelessWidget {
             decoration: BoxDecoration(
               gradient: RadialGradient(
                 center: const Alignment(1, 1.05),
-                radius: 1.1,
+                radius: 0.85,
                 colors: [t.glow2, withAlphaF(t.glow2, 0)],
               ),
             ),

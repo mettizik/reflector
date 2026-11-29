@@ -80,7 +80,7 @@ class _ShellScreenState extends State<ShellScreen> {
         child: ListenableBuilder(
           listenable: widget.store,
           builder: (context, _) => SingleChildScrollView(
-            padding: EdgeInsets.fromLTRB(20, pad.top + 76, 20, pad.bottom + 120),
+            padding: EdgeInsets.fromLTRB(20, i == 0 ? 0 : pad.top + 76, 20, pad.bottom + 120),
             child: switch (i) {
               0 => RecordTab(store: widget.store, onNewSituation: _newSituation, onOpen: _open),
               1 => DiaryTab(store: widget.store, onOpen: _open),

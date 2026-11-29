@@ -51,7 +51,7 @@ class Tokens {
   final double namePct;
 
   static const light = Tokens(
-    bg: Color(0xFFFBF5EC),
+    bg: Color(0xFFFCF8F2),
     surf: Color(0xFFFFFDF9),
     ink: Color(0xFF2B211C),
     muted: Color(0xFF7B6B60),
@@ -61,10 +61,10 @@ class Tokens {
     shadow: Color(0x2E5A3214),
     halo: 0.28,
     soft: Color(0xFFF5EADB),
-    fill: Color(0x85FFFFFF),
+    fill: Color(0xB8FFFFFF),
     edge: Color(0x24785028),
-    glow1: Color(0x80FFBE8C),
-    glow2: Color(0x52FFA0A0),
+    glow1: Color(0x3DFFC9A0),
+    glow2: Color(0x26FFB4B4),
     aura: 0.30,
     namePct: 0.58,
   );
@@ -204,5 +204,34 @@ ThemeData buildTheme(Brightness b) {
     scaffoldBackgroundColor: t.bg,
     fontFamily: 'Manrope',
     splashFactory: NoSplash.splashFactory,
+    pageTransitionsTheme: const PageTransitionsTheme(builders: {
+      TargetPlatform.android: SlidePageTransitionsBuilder(),
+      TargetPlatform.iOS: SlidePageTransitionsBuilder(),
+      TargetPlatform.linux: SlidePageTransitionsBuilder(),
+      TargetPlatform.macOS: SlidePageTransitionsBuilder(),
+      TargetPlatform.windows: SlidePageTransitionsBuilder(),
+    }),
   );
+}
+
+/// Slide-in page transition without any opacity layer (no flashing over frosted glass).
+class SlidePageTransitionsBuilder extends PageTransitionsBuilder {
+  const SlidePageTransitionsBuilder();
+
+  @override
+  Widget buildTransitions<T>(
+    PageRoute<T> route,
+    BuildContext context,
+    Animation<double> animation,
+    Animation<double> secondaryAnimation,
+    Widget child,
+  ) {
+    final enter = Tween<Offset>(begin: const Offset(1, 0), end: Offset.zero)
+        .chain(CurveTween(curve: Curves.easeOutCubic))
+        .animate(animation);
+    final leave = Tween<Offset>(begin: Offset.zero, end: const Offset(-0.25, 0))
+        .chain(CurveTween(curve: Curves.easeOutCubic))
+        .animate(secondaryAnimation);
+    return SlideTransition(position: leave, child: SlideTransition(position: enter, child: child));
+  }
 }

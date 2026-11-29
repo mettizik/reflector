@@ -66,10 +66,13 @@ BoxDecoration _neutral(Tokens t, double radius) => BoxDecoration(
 
 /// Neutral pastel button for "+ add" actions.
 class AddPill extends StatelessWidget {
-  const AddPill({super.key, required this.label, required this.onTap});
+  const AddPill({super.key, required this.label, required this.onTap, this.large = false});
 
   final String label;
   final VoidCallback onTap;
+
+  /// Same height as a large emotion pill.
+  final bool large;
 
   @override
   Widget build(BuildContext context) {
@@ -77,9 +80,13 @@ class AddPill extends StatelessWidget {
     return GestureDetector(
       onTap: onTap,
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 17, vertical: 11),
-        decoration: _neutral(t, 24),
-        child: Text(label, style: sans(15, w: 600, color: t.ink)),
+        constraints: BoxConstraints(minHeight: large ? 48 : 0),
+        padding: EdgeInsets.symmetric(horizontal: large ? 20 : 17, vertical: large ? 0 : 11),
+        decoration: _neutral(t, large ? 28 : 24),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [Text(label, style: sans(15, w: 600, color: t.ink))],
+        ),
       ),
     );
   }
@@ -137,6 +144,8 @@ class RemovablePill extends StatelessWidget {
     this.leading,
     this.onRemove,
     this.radius = 24,
+    this.minHeight = 0,
+    this.fontSize = 14,
   });
 
   final String label;
@@ -144,18 +153,21 @@ class RemovablePill extends StatelessWidget {
   final Widget? leading;
   final VoidCallback? onRemove;
   final double radius;
+  final double minHeight;
+  final double fontSize;
 
   @override
   Widget build(BuildContext context) {
     final tint = Tint.of(context, hue);
     return Container(
-      padding: EdgeInsets.fromLTRB(leading != null ? 6 : 14, 5, onRemove != null ? 8 : 14, 5),
+      constraints: BoxConstraints(minHeight: minHeight),
+      padding: EdgeInsets.fromLTRB(leading != null ? 8 : 14, 5, onRemove != null ? 10 : 14, 5),
       decoration: BoxDecoration(gradient: tint.pastel, borderRadius: BorderRadius.circular(radius)),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           if (leading != null) ...[leading!, const SizedBox(width: 8)],
-          Text(label, style: sans(14, w: 700, color: tint.fg)),
+          Text(label, style: sans(fontSize, w: 700, color: tint.fg)),
           if (onRemove != null) ...[
             const SizedBox(width: 4),
             GestureDetector(
@@ -175,17 +187,23 @@ class RemovablePill extends StatelessWidget {
 
 /// Emotion as a pastel pill with its shape; read-only when [onRemove] is null.
 class EmotionPill extends StatelessWidget {
-  const EmotionPill({super.key, required this.emotion, this.onRemove});
+  const EmotionPill({super.key, required this.emotion, this.onRemove, this.large = false});
 
   final Emotion emotion;
   final VoidCallback? onRemove;
+
+  /// Taller pill used in editors, level with the large "add" button.
+  final bool large;
 
   @override
   Widget build(BuildContext context) => RemovablePill(
         label: emotion.name,
         hue: emotion.hue,
-        leading: EmotionShape(emotion: emotion, size: 28),
+        leading: EmotionShape(emotion: emotion, size: large ? 34 : 28),
         onRemove: onRemove,
+        radius: large ? 28 : 24,
+        minHeight: large ? 48 : 0,
+        fontSize: large ? 15 : 14,
       );
 }
 

@@ -168,13 +168,15 @@ class EmotionsEditor extends StatelessWidget {
         for (var i = 0; i < record.emotions.length; i++)
           if (record.emotions[i].emotion != null)
             EmotionPill(
+              large: true,
               emotion: record.emotions[i].emotion!,
               onRemove: () {
                 record.emotions.removeAt(i);
                 onChanged();
               },
             ),
-        if (record.emotions.length < kMaxEmotions) AddPill(label: '＋ додати емоцію', onTap: onAdd),
+        if (record.emotions.length < kMaxEmotions)
+          AddPill(large: true, label: '＋ додати емоцію', onTap: onAdd),
       ],
     );
   }
@@ -236,7 +238,7 @@ class _ModuleEditorState extends State<ModuleEditor> {
             child: Text(_m.help!, style: sans(14, color: t.muted, height: 1.5)),
           ),
         if (_m.showSituation) ...[
-          QuoteBox(_r.title.isEmpty ? 'Ситуація без опису' : _r.title),
+          QuoteBox(_r.title.isEmpty ? 'Запис без опису' : _r.title),
           Padding(
             padding: const EdgeInsets.only(bottom: 18),
             child: SoftField(

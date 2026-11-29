@@ -3,7 +3,7 @@ import 'diary_store.dart';
 import 'module_data.dart';
 
 /// Title given to a saved situation that has no text.
-const String kUntitledSituation = 'Ситуація без назви';
+const String kUntitledSituation = 'Запис без назви';
 
 /// True when the record carries nothing worth keeping.
 bool isBlank(Record r) => r.isEmotionOnly

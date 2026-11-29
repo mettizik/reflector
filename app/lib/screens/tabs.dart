@@ -52,11 +52,18 @@ class RecordTab extends StatelessWidget {
   Widget build(BuildContext context) {
     final now = DateTime.now();
     final today = [for (final r in store.records) if (_sameDay(r.ts, now)) r];
+    final media = MediaQuery.of(context);
+    final usable = media.size.height - media.padding.top - media.padding.bottom;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        PrimaryButton(label: 'Зафіксувати ситуацію', onTap: onNewSituation),
-        const SizedBox(height: 22),
+        SizedBox(
+          height: media.padding.top + usable / 3,
+          child: Padding(
+            padding: EdgeInsets.only(top: media.padding.top),
+            child: Center(child: PrimaryButton(label: 'Додати запис', onTap: onNewSituation)),
+          ),
+        ),
         if (today.isEmpty)
           const _Empty('Сьогодні ще нічого не записано.')
         else ...[
@@ -70,29 +77,179 @@ class RecordTab extends StatelessWidget {
 
 bool _sameDay(DateTime a, DateTime b) => a.year == b.year && a.month == b.month && a.day == b.day;
 
-/// "Diary" tab: all records grouped by day.
-class DiaryTab extends StatelessWidget {
+/// "Diary" tab: a swipeable week strip with a calendar jump and the records of the chosen day.
+class DiaryTab extends StatefulWidget {
   const DiaryTab({super.key, required this.store, required this.onOpen});
 
   final DiaryStore store;
   final void Function(Record) onOpen;
 
   @override
-  Widget build(BuildContext context) {
-    final items = <Widget>[];
-    DateTime? day;
-    for (final r in store.records) {
-      if (day == null || !_sameDay(day, r.ts)) {
-        day = r.ts;
-        items.add(_DayTitle(formatDay(r.ts)));
+  State<DiaryTab> createState() => _DiaryTabState();
+}
+
+class _DiaryTabState extends State<DiaryTab> {
+  static const int _weeks = 520;
+  static const List<String> _weekdays = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Нд'];
+
+  late DateTime _selected = _day(DateTime.now());
+  late final PageController _pager = PageController(initialPage: _weeks - 1);
+
+  static DateTime _day(DateTime d) => DateTime(d.year, d.month, d.day);
+
+  static DateTime _monday(DateTime d) => DateTime(d.year, d.month, d.day - (d.weekday - 1));
+
+  DateTime _weekStart(int page) {
+    final m = _monday(DateTime.now());
+    return DateTime(m.year, m.month, m.day - 7 * (_weeks - 1 - page));
+  }
+
+  int _pageOf(DateTime d) {
+    final a = _monday(DateTime.now());
+    final b = _monday(d);
+    final diff = DateTime.utc(a.year, a.month, a.day).difference(DateTime.utc(b.year, b.month, b.day)).inDays ~/ 7;
+    return (_weeks - 1 - diff).clamp(0, _weeks - 1);
+  }
+
+  @override
+  void dispose() {
+    _pager.dispose();
+    super.dispose();
+  }
+
+  Future<void> _openCalendar() async {
+    final now = DateTime.now();
+    final d = await showDatePicker(
+      context: context,
+      initialDate: _selected,
+      firstDate: DateTime(2020),
+      lastDate: now,
+    );
+    if (d == null) return;
+    setState(() => _selected = _day(d));
+    _pager.jumpToPage(_pageOf(d));
+  }
+
+  /// Swiping to another week keeps the weekday, never going past today.
+  void _onWeek(int page) {
+    final start = _weekStart(page);
+    var next = DateTime(start.year, start.month, start.day + (_selected.weekday - 1));
+    final today = _day(DateTime.now());
+    if (next.isAfter(today)) next = today;
+    setState(() => _selected = next);
+  }
+
+  bool _hasRecords(DateTime d) => widget.store.records.any((r) => _sameDay(r.ts, d));
+
+  /// Colours of the emotions recorded on [d]: up to two distinct ones, newest first.
+  List<Color> _dayColors(DateTime d) {
+    final seen = <int>{};
+    final out = <Color>[];
+    for (final r in widget.store.records) {
+      if (!_sameDay(r.ts, d)) continue;
+      for (final x in r.emotions) {
+        final e = x.emotion;
+        if (e != null && seen.add(e.id) && out.length < 2) out.add(e.color);
       }
-      items.add(RecordCard(record: r, onTap: () => onOpen(r)));
     }
+    return out;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final records = [for (final r in widget.store.records) if (_sameDay(r.ts, _selected)) r];
+    final today = _day(DateTime.now());
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        if (items.isEmpty) const _Empty('Тут з’являться твої ситуації.') else ...items,
+        Row(
+          children: [
+            Expanded(
+              child: SizedBox(
+                height: 76,
+                child: PageView.builder(
+                  controller: _pager,
+                  itemCount: _weeks,
+                  onPageChanged: _onWeek,
+                  itemBuilder: (context, page) {
+                    final start = _weekStart(page);
+                    return Row(
+                      children: [
+                        for (var i = 0; i < 7; i++)
+                          Expanded(child: _dayCell(DateTime(start.year, start.month, start.day + i), today)),
+                      ],
+                    );
+                  },
+                ),
+              ),
+            ),
+            const SizedBox(width: 8),
+            RoundIconButton(
+              icon: Icons.calendar_month_outlined,
+              semanticLabel: 'Відкрити календар',
+              onTap: _openCalendar,
+            ),
+          ],
+        ),
+        _DayTitle(_sameDay(_selected, today) ? 'Сьогодні' : formatDay(_selected)),
+        if (records.isEmpty)
+          const _Empty('Немає записів за цей день.')
+        else
+          for (final r in records) RecordCard(record: r, onTap: () => widget.onOpen(r)),
       ],
+    );
+  }
+
+  Widget _dayCell(DateTime d, DateTime today) {
+    final t = Tokens.of(context);
+    final on = _sameDay(d, _selected);
+    final future = d.isAfter(today);
+    final colors = _dayColors(d);
+    final tinted = colors.isNotEmpty;
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 2),
+      child: GestureDetector(
+        onTap: future ? null : () => setState(() => _selected = d),
+        child: Container(
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(20),
+            color: tinted ? null : (on ? withAlphaF(t.accent, 0.26) : t.fill),
+            gradient: tinted
+                ? LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [
+                      withAlphaF(colors.first, 0.38),
+                      withAlphaF(colors.last, 0.62),
+                    ],
+                  )
+                : null,
+            border: Border.all(
+              color: on
+                  ? (tinted ? withAlphaF(t.ink, 0.7) : withAlphaF(t.accent, 0.5))
+                  : (_sameDay(d, today) ? withAlphaF(t.accent, 0.45) : t.edge),
+              width: on && tinted ? 2 : 1,
+            ),
+          ),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Text(_weekdays[d.weekday - 1], style: sans(12, w: 600, color: future ? t.line : t.muted)),
+              const SizedBox(height: 3),
+              Text('${d.day}', style: sans(17, w: 700, color: future ? t.line : t.ink)),
+              const SizedBox(height: 4),
+              Container(
+                width: 5,
+                height: 5,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: _hasRecords(d) ? (tinted ? colors.first : t.accent) : Colors.transparent,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }
@@ -136,7 +293,7 @@ class _StatsTabState extends State<StatsTab> {
           childAspectRatio: 2.1,
           children: [
             _StatCard(sum.records, 'записів'),
-            _StatCard(sum.situations, 'ситуацій'),
+            _StatCard(sum.situations, 'з описом'),
             _StatCard(sum.emotions, 'емоцій зафіксовано'),
             _StatCard(sum.work, 'позначено «пропрацювати»'),
           ],
